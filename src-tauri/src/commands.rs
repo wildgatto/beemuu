@@ -57,6 +57,50 @@ pub async fn kdcan_preflight(port: String) -> transport::kdcan::KdcanPreflight {
     transport::kdcan::preflight_check(&port)
 }
 
+/// Read-only KWP2000 `0x23` memory dump saved straight into the immutable
+/// SHA-256 flash backup vault (`~/beeemuu-exports/flash-vault`).
+#[tauri::command]
+pub async fn dump_ecu_memory(
+    state: tauri::State<'_, AppState>,
+    target: u8,
+    start_addr: u32,
+    total_len: usize,
+    chunk_size: Option<usize>,
+    label: Option<String>,
+    is_stock: Option<bool>,
+) -> Result<protocol::backup::BackupRecord, String> {
+    let chunk = chunk_size.unwrap_or(128);
+    let (bytes, vin) = with_transport(&state, |t| {
+        let vin = protocol::read_vin(t).ok();
+        let data = protocol::read_memory_range(t, target, start_addr, total_len, chunk)?;
+        Ok((data, vin))
+    })?;
+    let vault = protocol::backup::default_vault_dir()?;
+    let input = protocol::backup::BackupInput {
+        vin,
+        ecu_address: target,
+        label: label.unwrap_or_else(|| format!("ecu_{target:02x}_dump")),
+        start_addr,
+        is_stock: is_stock.unwrap_or(true),
+        explicit_id: None,
+    };
+    protocol::backup::save_immutable_backup(&vault, input, &bytes)
+}
+
+/// List all immutable flash backups stored in the local vault (newest first).
+#[tauri::command]
+pub async fn list_flash_backups() -> Result<Vec<protocol::backup::BackupRecord>, String> {
+    let vault = protocol::backup::default_vault_dir()?;
+    protocol::backup::list_backups(&vault)
+}
+
+/// Re-hash a stored backup `.bin` against its sidecar manifest to verify integrity.
+#[tauri::command]
+pub async fn verify_flash_backup(id: String) -> Result<protocol::backup::BackupVerification, String> {
+    let vault = protocol::backup::default_vault_dir()?;
+    protocol::backup::verify_backup(&vault, &id)
+}
+
 #[tauri::command]
 pub async fn connect(
     state: tauri::State<'_, AppState>,
