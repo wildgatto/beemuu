@@ -76,6 +76,7 @@
       title="Switch comfortable / compact density (Ctrl+Shift+D)">◧ Comfortable</button>
     <button id="shell-shortcuts-open" class="btn btn-small shell-tool" type="button" aria-haspopup="dialog"
       aria-keyshortcuts="?">? Shortcuts</button>
+    <button id="btn-open-help" class="btn btn-small shell-tool" type="button" data-help-topic="connection" aria-haspopup="dialog" title="Open BeeEmUu Help & Safety Manual">? Help</button>
   </div>
 
   <!-- Tab bar -->
@@ -97,7 +98,7 @@
       <div class="panel maps-panel">
         <div class="maps-toolbar">
           <div class="maps-toolbar-title">
-            <h2>Calibration Maps &amp; Tune Diff</h2>
+            <h2>Calibration Maps &amp; Tune Diff <button class="btn btn-small" type="button" data-help-topic="maps" title="Help: Calibration Maps & XDF/RomRaider">?</button></h2>
             <p id="maps-status" class="muted" role="status" aria-live="polite">Load a TunerPro .xdf definition and .bin file, or try the built-in MS45 demo.</p>
           </div>
           <div class="maps-toolbar-actions">
@@ -126,7 +127,7 @@
               <div id="maps-diff-body"></div>
             </div>
             <div class="maps-vault-card">
-              <h3>K+DCAN Preflight &amp; Immutable Stock Backup Vault</h3>
+              <h3>K+DCAN Preflight &amp; Immutable Stock Backup Vault <button class="btn btn-small" type="button" data-help-topic="vault" title="Help: Backup Vault, Fingerprinting & Pre-Flash Safety">?</button> <button class="btn btn-small" type="button" data-help-topic="safety" title="Help: Write-Safety Rules">Safety</button></h3>
               <div class="maps-preflight-row">
                 <label for="maps-preflight-port">Serial port</label>
                 <input id="maps-preflight-port" type="text" value="/dev/ttyUSB0" placeholder="/dev/ttyUSB0" />
@@ -184,7 +185,7 @@
             </div>
 
             <div class="maps-vault-card">
-              <h3>BMW DME Binary Inspector (MS41–MSD81) &amp; SP-Daten (.0PA / .0DA) Toolkit</h3>
+              <h3>BMW DME Binary Inspector (MS41–MSD81) &amp; SP-Daten (.0PA / .0DA) Toolkit <button class="btn btn-small" type="button" data-help-topic="spdaten" title="Help: DME Binary Inspector & SP-Daten Converter">?</button></h3>
               <div class="maps-preflight-row">
                 <label for="ms45-bin-inspect-path">MS45 .bin path</label>
                 <input id="ms45-bin-inspect-path" type="text" placeholder="~/beeemuu-exports/flash-vault/ms45_stock.bin" />
@@ -213,7 +214,7 @@
             </div>
 
             <div class="maps-vault-card">
-              <h3>INPA-Style M54 Guided Health Diagnostics</h3>
+              <h3>INPA-Style M54 Guided Health Diagnostics <button class="btn btn-small" type="button" data-help-topic="m54_health" title="Help: M54 Health & E85 RAM Logger">?</button></h3>
               <div class="maps-fingerprint-row">
                 <button id="m54-health-demo-btn" class="btn btn-primary btn-small" type="button">Load Z4 Health Demo</button>
                 <button id="m54-health-live-btn" class="btn btn-small" type="button">Refresh from Live RAM</button>
@@ -222,7 +223,7 @@
               <div id="m54-health-body" class="maps-fingerprint-details" hidden></div>
             </div>
             <div class="maps-vault-card">
-              <h3>Forced Induction (Supercharger / Turbo) Tuning Toolkit</h3>
+              <h3>Forced Induction (Supercharger / Turbo) Tuning Toolkit <button class="btn btn-small" type="button" data-help-topic="forced_induction" title="Help: Forced Induction Calculator & Guardrails">?</button></h3>
               <div class="maps-preflight-row">
                 <label for="fi-preset-select">Preset</label>
                 <select id="fi-preset-select" aria-label="Forced induction preset">
@@ -420,7 +421,7 @@
     <section id="view-live" class="view">
       <div class="panel">
         <div class="panel-head">
-          <span><span data-i18n="live_values">Live values —</span>
+          <span><button class="btn btn-small" type="button" data-help-topic="live_data" title="Help: Live Data & Classic BMW Profiles">?</button> <span data-i18n="live_values">Live values —</span>
             <select id="live-profile" aria-label="Live data profile"></select>
             <span id="live-unsupported-count" class="live-unsupported-count" hidden></span>
           </span>
@@ -579,7 +580,7 @@
       <div id="log-analyzer-panel" class="panel maps-panel" style="margin-top:12px">
         <div class="maps-toolbar">
           <div class="maps-toolbar-title">
-            <h2>CSV / Datazap Log Analyzer &amp; WOT Pull Tracker</h2>
+            <h2>CSV / Datazap Log Analyzer &amp; WOT Pull Tracker <button class="btn btn-small" type="button" data-help-topic="logging" title="Help: Log Analyzer & Boost/AFR/Knock Scan">?</button></h2>
             <p id="la-status" class="muted" role="status" aria-live="polite">Import any CSV/Datazap datalog or load the demo 2005 Z4 WOT log.</p>
           </div>
           <div class="maps-toolbar-actions">
@@ -1219,6 +1220,28 @@
     <span class="status-right" id="status-log"></span>
   </footer>
 
+  <!-- In-app contextual Help & Safety Manual modal -->
+  <div id="help-modal-overlay" class="modal-overlay hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="help-modal-title" style="max-width:860px;width:94vw;">
+      <div class="modal-head">
+        <div>
+          <div id="help-modal-title" class="brand-title">BeeEmUu Help &amp; Safety Manual</div>
+          <div class="muted" style="font-size:12px">Offline reference for K+DCAN/ENET, Classic BMW profiles, XDF/RomRaider maps, SP-Daten, Forced Induction &amp; Write-Safety</div>
+        </div>
+        <button id="help-modal-close" class="btn btn-small" type="button">Close</button>
+      </div>
+      <div class="modal-body" style="padding:12px;">
+        <div style="margin-bottom:10px;">
+          <input id="help-search-input" type="search" placeholder="Search help topics (e.g. K-Line, MS45.0, XDF, SP-Daten, 5HP19, boost, wideband)…" aria-label="Search help topics" style="width:100%;" />
+        </div>
+        <div style="display:grid;grid-template-columns:230px 1fr;gap:12px;max-height:62vh;overflow:hidden;">
+          <div id="help-topic-list" style="display:flex;flex-direction:column;gap:6px;overflow-y:auto;padding-right:4px;"></div>
+          <div id="help-topic-body" style="overflow-y:auto;padding:4px 8px;border-left:1px solid var(--border);"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- About / first-run safety modal -->
   <div id="modal-overlay" class="modal-overlay hidden">
     <div class="modal">
@@ -1448,6 +1471,7 @@
   <script src="js/romraider_parser.js"></script>
   <script src="js/e85_ram_ui.js"></script>
   <script src="js/forced_induction_ui.js"></script>
+  <script src="js/help_ui.js"></script>
   <script src="js/maps_ui.js"></script>
   <script src="js/log_analyzer.js"></script>
 
