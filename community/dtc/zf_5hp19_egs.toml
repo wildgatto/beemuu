@@ -1,0 +1,35 @@
+# ZF 5HP19 (A5S 325Z / GS8.60.4) Automatic Transmission — EGS (0x18) DTC Pack
+# Curated from public BMW E85/E46 5HP19 diagnostic references (non-proprietary).
+# Automatically loaded into the runtime DTC overlay from `community/dtc/`.
+
+[dtc]
+# --- Torque Converter Clutch (TCC) & Lock-Up ---
+"FC048" = "EGS 5HP19: Torque converter clutch stuck off / excessive lock-up slip (check TCC seal & ATF level)"
+"P0741" = "EGS 5HP19: Torque converter clutch circuit performance or stuck off"
+"P0740" = "EGS 5HP19: Torque converter clutch solenoid circuit malfunction"
+
+# --- Gear Ratio & Fail-Safe Monitoring ---
+"FC065" = "EGS 5HP19: Gear monitoring / transmission fail-safe (limp mode engaged)"
+"P0731" = "EGS 5HP19: Gear 1 incorrect ratio (check clutch A / ATF pressure)"
+"P0732" = "EGS 5HP19: Gear 2 incorrect ratio (check clutch A / brake F)"
+"P0733" = "EGS 5HP19: Gear 3 incorrect ratio (check clutch A / clutch B)"
+"P0734" = "EGS 5HP19: Gear 4 incorrect ratio (check clutch B / clutch E)"
+"P0735" = "EGS 5HP19: Gear 5 incorrect ratio (check clutch B / clutch C)"
+
+# --- Speed Sensors & Range Switch ---
+"P0715" = "EGS 5HP19: Turbine / input shaft speed sensor circuit malfunction"
+"P0720" = "EGS 5HP19: Output shaft speed sensor circuit malfunction"
+"P0705" = "EGS 5HP19: Transmission range sensor / gear selector switch implausible"
+"P0710" = "EGS 5HP19: Transmission fluid temperature (ATF) sensor circuit malfunction"
+
+# --- Pressure Control (EDS) & Shift Solenoids (MV) ---
+"P0745" = "EGS 5HP19: Pressure control solenoid A (EDS1 main line pressure) fault"
+"P0775" = "EGS 5HP19: Pressure control solenoid B (EDS2) fault"
+"P0795" = "EGS 5HP19: Pressure control solenoid C (EDS3) fault"
+"P0750" = "EGS 5HP19: Shift solenoid A (MV1) circuit malfunction"
+"P0755" = "EGS 5HP19: Shift solenoid B (MV2) circuit malfunction"
+"P0760" = "EGS 5HP19: Shift solenoid C (MV3) circuit malfunction"
+
+# --- CAN & Powertrain Coupling ---
+"0096" = "EGS 5HP19: CAN timeout / communication fault with DME (MS45)"
+"0097" = "EGS 5HP19: CAN wheel-speed / torque signal implausible from DSC"

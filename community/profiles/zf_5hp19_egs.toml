@@ -1,0 +1,141 @@
+# ZF 5HP19 (A5S 325Z / GS8.60.4) 5-Speed Automatic Transmission — EGS (0x18)
+# E85 Z4 2.5i / 3.0i (M54 + Siemens MS45.0), E46 325i/330i, E39 525i/530i.
+#
+# Connection & diagnostic notes:
+#   - EGS sits on K-Line (OBD pin 7) at address 0x18 (10400 baud, ISO 14230-2),
+#     alongside Siemens MS45.0 DME (0x12).
+#   - ATF fill-level verification window for ZF 5HP19 is 30–50 °C (86–122 °F)
+#     with the engine idling in Park/Neutral.
+#   - Powertrain correlation signals (RPM, coolant, load, throttle, speed,
+#     battery voltage) use emissions-mandated SAE J1979 Mode 01 PIDs on DME 0x12
+#     so shift quality and torque-converter lock-up can be logged alongside DME
+#     load/RPM.
+#   - EGS 0x18 KWP2000 local-ID channels below are scaffolding marked
+#     [unverified] until confirmed against a live GS8.60.4 EGS via the
+#     Parameter Explorer.
+
+[[profile]]
+id = "zf_5hp19_egs"
+label = "ZF 5HP19 Automatic (EGS 0x18 — E85 Z4 / E46) [community]"
+
+  [[profile.param]]
+  id = "rpm"
+  label = "Engine speed (DME)"
+  unit = "rpm"
+  target = 0x12
+  query = "obd:0C"
+  decode = "u16_quarter"
+  min = 0.0
+  max = 7000.0
+
+  [[profile.param]]
+  id = "coolant"
+  label = "Coolant temp (DME)"
+  unit = "°C"
+  target = 0x12
+  query = "obd:05"
+  decode = "temp_u8"
+  min = -40.0
+  max = 150.0
+
+  [[profile.param]]
+  id = "load"
+  label = "Engine load (DME)"
+  unit = "%"
+  target = 0x12
+  query = "obd:04"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "throttle"
+  label = "Throttle position (DME)"
+  unit = "%"
+  target = 0x12
+  query = "obd:11"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "speed"
+  label = "Vehicle speed"
+  unit = "km/h"
+  target = 0x12
+  query = "obd:0D"
+  decode = "u8"
+  min = 0.0
+  max = 300.0
+
+  [[profile.param]]
+  id = "volt"
+  label = "Module voltage"
+  unit = "V"
+  target = 0x12
+  query = "obd:42"
+  decode = "u16_milli"
+  min = 8.0
+  max = 16.0
+
+  [[profile.param]]
+  id = "egs_atf_temp"
+  label = "ATF oil temp (5HP19) [unverified]"
+  unit = "°C"
+  target = 0x18
+  query = "local:01"
+  decode = "temp_u8"
+  min = -40.0
+  max = 150.0
+
+  [[profile.param]]
+  id = "egs_gear"
+  label = "Engaged gear (5HP19) [unverified]"
+  unit = ""
+  target = 0x18
+  query = "local:02"
+  decode = "u8_enum"
+  enum = { "0" = "P/N", "1" = "1st", "2" = "2nd", "3" = "3rd", "4" = "4th", "5" = "5th", "7" = "Reverse", "15" = "Fail-Safe" }
+  min = 0.0
+  max = 15.0
+
+  [[profile.param]]
+  id = "egs_turbine_rpm"
+  label = "Turbine input speed (5HP19) [unverified]"
+  unit = "rpm"
+  target = 0x18
+  query = "local:03"
+  decode = "u16"
+  min = 0.0
+  max = 7000.0
+
+  [[profile.param]]
+  id = "egs_output_rpm"
+  label = "Output shaft speed (5HP19) [unverified]"
+  unit = "rpm"
+  target = 0x18
+  query = "local:04"
+  decode = "u16"
+  min = 0.0
+  max = 7000.0
+
+  [[profile.param]]
+  id = "egs_tcc_state"
+  label = "Torque converter lock-up (5HP19) [unverified]"
+  unit = ""
+  target = 0x18
+  query = "local:05"
+  decode = "u8_enum"
+  enum = { "0" = "Open", "1" = "Regulating", "2" = "Locked" }
+  min = 0.0
+  max = 2.0
+
+  [[profile.param]]
+  id = "egs_line_pressure_ma"
+  label = "EDS1 line pressure solenoid (5HP19) [unverified]"
+  unit = "mA"
+  target = 0x18
+  query = "local:06"
+  decode = "u16"
+  min = 0.0
+  max = 1200.0

@@ -2429,6 +2429,132 @@
           "unit": ""
         }
       ]
+    },
+    {
+      "id": "zf_5hp19_egs",
+      "label": "ZF 5HP19 Automatic (EGS 0x18 — E85 Z4 / E46) [community]",
+      "param": [
+        {
+          "decode": "u16_quarter",
+          "id": "rpm",
+          "label": "Engine speed (DME)",
+          "max": 7000.0,
+          "min": 0.0,
+          "query": "obd:0C",
+          "target": 18,
+          "unit": "rpm"
+        },
+        {
+          "decode": "temp_u8",
+          "id": "coolant",
+          "label": "Coolant temp (DME)",
+          "max": 150.0,
+          "min": -40.0,
+          "query": "obd:05",
+          "target": 18,
+          "unit": "°C"
+        },
+        {
+          "decode": "percent_a",
+          "id": "load",
+          "label": "Engine load (DME)",
+          "max": 100.0,
+          "min": 0.0,
+          "query": "obd:04",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "percent_a",
+          "id": "throttle",
+          "label": "Throttle position (DME)",
+          "max": 100.0,
+          "min": 0.0,
+          "query": "obd:11",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "u8",
+          "id": "speed",
+          "label": "Vehicle speed",
+          "max": 300.0,
+          "min": 0.0,
+          "query": "obd:0D",
+          "target": 18,
+          "unit": "km/h"
+        },
+        {
+          "decode": "u16_milli",
+          "id": "volt",
+          "label": "Module voltage",
+          "max": 16.0,
+          "min": 8.0,
+          "query": "obd:42",
+          "target": 18,
+          "unit": "V"
+        },
+        {
+          "decode": "temp_u8",
+          "id": "egs_atf_temp",
+          "label": "ATF oil temp (5HP19) [unverified]",
+          "max": 150.0,
+          "min": -40.0,
+          "query": "local:01",
+          "target": 24,
+          "unit": "°C"
+        },
+        {
+          "decode": "u8_enum",
+          "id": "egs_gear",
+          "label": "Engaged gear (5HP19) [unverified]",
+          "max": 15.0,
+          "min": 0.0,
+          "query": "local:02",
+          "target": 24,
+          "unit": ""
+        },
+        {
+          "decode": "u16",
+          "id": "egs_turbine_rpm",
+          "label": "Turbine input speed (5HP19) [unverified]",
+          "max": 7000.0,
+          "min": 0.0,
+          "query": "local:03",
+          "target": 24,
+          "unit": "rpm"
+        },
+        {
+          "decode": "u16",
+          "id": "egs_output_rpm",
+          "label": "Output shaft speed (5HP19) [unverified]",
+          "max": 7000.0,
+          "min": 0.0,
+          "query": "local:04",
+          "target": 24,
+          "unit": "rpm"
+        },
+        {
+          "decode": "u8_enum",
+          "id": "egs_tcc_state",
+          "label": "Torque converter lock-up (5HP19) [unverified]",
+          "max": 2.0,
+          "min": 0.0,
+          "query": "local:05",
+          "target": 24,
+          "unit": ""
+        },
+        {
+          "decode": "u16",
+          "id": "egs_line_pressure_ma",
+          "label": "EDS1 line pressure solenoid (5HP19) [unverified]",
+          "max": 1200.0,
+          "min": 0.0,
+          "query": "local:06",
+          "target": 24,
+          "unit": "mA"
+        }
+      ]
     }
   ],
   "source": "community/profiles/*.toml"
