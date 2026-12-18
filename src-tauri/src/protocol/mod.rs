@@ -1,6 +1,7 @@
 //! Diagnostic service layer — builds KWP2000/UDS requests, parses responses,
 //! translates negative response codes. Works over any `Transport`.
 
+pub mod audit;
 pub mod backup;
 pub mod fingerprint;
 pub mod safety;

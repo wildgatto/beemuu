@@ -139,6 +139,51 @@ pub async fn pre_flash_safety_check(
     })
 }
 
+/// List all persistent flash audit trail entries (newest first).
+#[tauri::command]
+pub async fn list_flash_audit_log() -> Result<Vec<protocol::audit::FlashAuditEntry>, String> {
+    let path = protocol::audit::default_audit_path()?;
+    protocol::audit::read_audit_log(&path)
+}
+
+/// Run a post-flash adaptation/DTC reset sequence and append an entry to the
+/// persistent JSONL flash audit log. Defaults to `dry_run = true` unless the
+/// caller explicitly opts in to live execution.
+#[tauri::command]
+pub async fn run_post_flash_reset(
+    state: tauri::State<'_, AppState>,
+    target: Option<u8>,
+    clear_dtcs: Option<bool>,
+    routines: Option<Vec<protocol::audit::AdaptationRoutine>>,
+    dry_run: Option<bool>,
+    stock_backup_id: Option<String>,
+    notes: Option<String>,
+) -> Result<protocol::audit::FlashAuditEntry, String> {
+    let addr = target.unwrap_or(0x12);
+    let path = protocol::audit::default_audit_path()?;
+    let plan = protocol::audit::PostFlashResetPlan {
+        clear_dtcs: clear_dtcs.unwrap_or(true),
+        routines: routines.unwrap_or_default(),
+        dry_run: dry_run.unwrap_or(true),
+    };
+    with_transport(&state, |t| {
+        let fp = protocol::fingerprint::read_dme_fingerprint(t, addr).ok();
+        let voltage_v = protocol::check_flash_voltage(t, addr, 0.0).ok();
+        let ctx = protocol::audit::AuditContext {
+            vin: fp.as_ref().and_then(|f| f.vin.clone()),
+            zb_number: fp.as_ref().and_then(|f| f.zb_number.clone()),
+            dme_variant: fp.as_ref().map(|f| f.variant_label.clone()),
+            operation: "post_flash_reset".to_string(),
+            stock_backup_id,
+            pre_sha256: None,
+            post_sha256: None,
+            battery_voltage_v: voltage_v,
+            notes,
+        };
+        protocol::audit::run_post_flash_reset(t, addr, &path, &plan, ctx)
+    })
+}
+
 #[tauri::command]
 pub async fn connect(
     state: tauri::State<'_, AppState>,

@@ -85,6 +85,8 @@ pub fn run() {
             commands::list_flash_backups,
             commands::verify_flash_backup,
             commands::pre_flash_safety_check,
+            commands::list_flash_audit_log,
+            commands::run_post_flash_reset,
             commands::connect,
             commands::disconnect,
             commands::discover_enet_targets,
