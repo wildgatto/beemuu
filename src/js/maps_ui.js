@@ -814,6 +814,18 @@
       renderItemList();
       renderEditor();
       renderDiffPanel();
+      const autoWarnEl = $id("maps-auto-rev-warning");
+      const e85Api = typeof window !== "undefined" ? window.beeemuuE85RamUi : null;
+      if (autoWarnEl && e85Api && state.xdf && state.workBin) {
+        const revCheck = e85Api.checkAutoRevLimitSafety(state.xdf, state.workBin, state.stockBin);
+        if (!revCheck.ok) {
+          autoWarnEl.hidden = false;
+          autoWarnEl.textContent = revCheck.warnings.map((w) => w.message).join("\n");
+        } else {
+          autoWarnEl.hidden = true;
+          autoWarnEl.textContent = "";
+        }
+      }
       const btnExport = $id("maps-export-bin");
       const btnRevert = $id("maps-revert-all");
       const hasBin = Boolean(state.workBin);

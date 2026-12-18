@@ -166,6 +166,20 @@
                 <span id="maps-audit-badge" class="muted" role="status" aria-live="polite">Append-only JSONL ledger (dry-run sends zero bus writes).</span>
               </div>
               <div id="maps-audit-details" class="maps-fingerprint-details" hidden></div>
+              <div id="maps-auto-rev-warning" class="maps-fingerprint-details maps-badge-warn" hidden role="alert"></div>
+              <div class="maps-fingerprint-row">
+                <button id="e85-dir-btn" class="btn btn-small" type="button">E85 Z4 Modules &amp; Routines</button>
+                <span id="e85-dir-badge" class="muted" role="status" aria-live="polite">13 E85 K-Line/K-Bus modules &amp; 8 unverified service stubs (read-only).</span>
+              </div>
+              <div id="e85-dir-details" class="maps-fingerprint-details" hidden></div>
+              <div class="maps-fingerprint-row">
+                <button id="e85-ram-poll-btn" class="btn btn-small" type="button">Poll MS45 RAM Once</button>
+                <button id="e85-ram-stream-btn" class="btn btn-small" type="button">Start RAM Log (5 Hz)</button>
+                <button id="e85-ram-csv-btn" class="btn btn-small" type="button" disabled>Export Datazap CSV</button>
+                <button id="e85-ram-clear-btn" class="btn btn-small" type="button">Clear Log</button>
+                <span id="e85-ram-badge" class="muted" role="status" aria-live="polite">Read-only KWP 0x23 burst-coalesced MS45 RAM logger.</span>
+              </div>
+              <div id="e85-ram-details" class="maps-fingerprint-details" hidden></div>
             </div>
           </div>
         </div>
@@ -1326,6 +1340,7 @@
   <script src="js/cbs_boot.js"></script>
   <script src="js/xdf_parser.js"></script>
   <script src="js/romraider_parser.js"></script>
+  <script src="js/e85_ram_ui.js"></script>
   <script src="js/maps_ui.js"></script>
   <script src="js/log_analyzer.js"></script>
 
