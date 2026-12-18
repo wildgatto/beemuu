@@ -726,8 +726,8 @@ mod tests {
     #[test]
     fn handles_zero_based_0da_into_116k_and_128k_partials() {
         let doc = [
-            &ihex_record(0x0000, 0x00, b"4560BO00"),
-            &ihex_record(0x0000, 0x01, &[]),
+            ihex_record(0x0000, 0x00, b"4560BO00"),
+            ihex_record(0x0000, 0x01, &[]),
         ]
         .join("\n");
         let parsed = parse_spdaten_str(&doc, Some("zero_based.0DA")).unwrap();
