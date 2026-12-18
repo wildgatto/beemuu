@@ -11,6 +11,7 @@ pub mod ms45_ram;
 pub mod ms45_sim;
 pub mod safety;
 pub mod security;
+pub mod spdaten;
 
 use crate::transport::{Transport, TransportError};
 use serde::{Deserialize, Serialize};

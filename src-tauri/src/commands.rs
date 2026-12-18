@@ -268,6 +268,52 @@ pub async fn inspect_ms45_bin_file(bin_path: String) -> Result<protocol::ms45_bi
     Ok(protocol::ms45_bin::inspect_ms45_binary(&bytes))
 }
 
+/// Inspect a BMW SP-Daten `.0PA` (program) or `.0DA` (calibration) file
+/// without writing any output.
+#[tauri::command]
+pub async fn inspect_spdaten_file(path: String) -> Result<protocol::spdaten::SpDatenSummary, String> {
+    let text = std::fs::read_to_string(&path)
+        .map_err(|e| format!("Failed to read SP-Daten file '{path}': {e}"))?;
+    let name = std::path::Path::new(&path)
+        .file_name()
+        .and_then(|n| n.to_str());
+    let parsed = protocol::spdaten::parse_spdaten_str(&text, name)?;
+    Ok(parsed.summary())
+}
+
+/// Convert one or more BMW SP-Daten `.0PA` / `.0DA` files into a flat
+/// `0xFF`-filled `.bin` file (`ms45_full_1024k`, `ms45_partial_116k`,
+/// `ms45_partial_128k`, or `raw_span`).
+#[tauri::command]
+pub async fn convert_spdaten_to_bin(
+    input_paths: Vec<String>,
+    output_path: String,
+    layout: String,
+    base_address: Option<u32>,
+) -> Result<protocol::spdaten::SpDatenConvertReport, String> {
+    let target_layout = protocol::spdaten::FlatBinLayout::parse(&layout)?;
+    let mut parsed_files = Vec::with_capacity(input_paths.len());
+    for p in &input_paths {
+        let text = std::fs::read_to_string(p)
+            .map_err(|e| format!("Failed to read SP-Daten file '{p}': {e}"))?;
+        let name = std::path::Path::new(p)
+            .file_name()
+            .and_then(|n| n.to_str());
+        parsed_files.push(protocol::spdaten::parse_spdaten_str(&text, name)?);
+    }
+    let (bin, report) =
+        protocol::spdaten::convert_spdaten_to_flat_bin(&parsed_files, target_layout, base_address)?;
+    if let Some(parent) = std::path::Path::new(&output_path).parent() {
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)
+                .map_err(|e| format!("Failed to create output directory '{}': {e}", parent.display()))?;
+        }
+    }
+    std::fs::write(&output_path, &bin)
+        .map_err(|e| format!("Failed to write flat binary '{output_path}': {e}"))?;
+    Ok(report)
+}
+
 #[tauri::command]
 pub async fn connect(
     state: tauri::State<'_, AppState>,

@@ -93,6 +93,8 @@ pub fn run() {
             commands::list_e85_service_functions,
             commands::poll_ms45_ram_once,
             commands::inspect_ms45_bin_file,
+            commands::inspect_spdaten_file,
+            commands::convert_spdaten_to_bin,
             commands::connect,
             commands::disconnect,
             commands::discover_enet_targets,
