@@ -245,6 +245,20 @@ pub async fn list_e85_service_functions() -> Vec<service_functions::ServiceFunct
     crate::data::e85::E85_SERVICE_FUNCTIONS.to_vec()
 }
 
+/// Strictly read-only: poll one coalesced KWP 0x23 MS45 RAM telemetry frame.
+/// Uses the built-in offline demo profile when `profile_json` is omitted.
+#[tauri::command]
+pub async fn poll_ms45_ram_once(
+    state: tauri::State<'_, AppState>,
+    profile_json: Option<String>,
+) -> Result<protocol::ms45_ram::RamSampleFrame, String> {
+    let profile = match profile_json {
+        Some(raw) if !raw.trim().is_empty() => protocol::ms45_ram::RamLogProfile::from_json(&raw)?,
+        _ => protocol::ms45_ram::ms45_demo_ram_profile(),
+    };
+    with_transport(&state, |t| protocol::ms45_ram::poll_ram_profile(t, &profile))
+}
+
 #[tauri::command]
 pub async fn connect(
     state: tauri::State<'_, AppState>,

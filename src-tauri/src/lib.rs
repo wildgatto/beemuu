@@ -91,6 +91,7 @@ pub fn run() {
             commands::recalculate_bin_checksums,
             commands::list_e85_modules,
             commands::list_e85_service_functions,
+            commands::poll_ms45_ram_once,
             commands::connect,
             commands::disconnect,
             commands::discover_enet_targets,
