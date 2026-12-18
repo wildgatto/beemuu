@@ -1,6 +1,6 @@
 # E85 BMW Z4 (M54 / Siemens MS45) Tuning Suite Roadmap
 
-Backlog and milestone plan for turning this fork (`wildgatto/beemuu`, branch `feat/e85-m54-ms45`) into a complete diagnostics, datalogging, calibration editing, and flashing suite for a **2005 BMW Z4 (E85 Roadster, M54B25 / M54B30, Siemens MS45.0 / MS45.1 over K-Line)**.
+Backlog and milestone plan for turning this fork (`wildgatto/beemuu`, branch `feat/e85-m54-ms45`) into a complete diagnostics, datalogging, calibration editing, and flashing suite for a **2005 BMW Z4 (E85 Roadster, 2.5i M54B25 / M54B30, Automatic ZF 5HP19, Siemens MS45.0 / MS45.1 over K-Line)**.
 
 Items tagged **`[offline-ready]`** can be implemented and unit-tested without connecting to the vehicle.
 
@@ -25,45 +25,52 @@ Items tagged **`[offline-ready]`** can be implemented and unit-tested without co
 - [x] **MS45 `0x27` Security Access (Seed/Key Plumbing)** `[offline-ready]` — Modular `request_seed`, `send_key`, `unlock_with_fn`, `unlock_with_session`, MS45 session/level constants (`ms45` submodule), generic parameterized `algo` templates (`lfsr_u32`, `static_vectors`), and read-only `request_security_seed` Tauri command in `src-tauri/src/protocol/security.rs` (proprietary OEM key algorithms remain user-supplied via `SecurityRegistry`).
 - [x] **Read-Only Partial (128 KB) & Full (1 MB) Flash Dump + Immutable Vault** `[offline-ready]` — Chunked KWP `0x23` reader (`protocol::read_memory_range_with_progress`), pure-Rust SHA-256 immutable vault (`src-tauri/src/protocol/backup.rs` writing read-only `.bin` + `.json` to `~/beeemuu-exports/flash-vault`), async Tauri commands (`dump_ecu_memory`, `list_flash_backups`, `verify_flash_backup`), and Backup Vault & Preflight UI panel in `Calibration Maps`.
 
-### Milestone 4 (Completed Portions): Log Viewer & WOT Pull Tracker
+### Milestone 4 (Completed Offline Portions): Log Viewer, WOT Tracker & Native RAM Engine
 - [x] **CSV / Datazap Export & In-App Log Viewer** `[offline-ready]` — `src/js/log_analyzer.js` inside `#view-logging`: CSV/Datazap parser & exporter, multi-axis Canvas chart, RPM×Load heatmap, and built-in `Load Z4 WOT Demo`.
 - [x] **WOT Pull & Virtual Dyno Tracker** `[offline-ready]` — Auto-detects repeatable WOT pulls with interpolated `2500 -> 6000 RPM` benchmark times and pull-over-pull deltas.
+- [x] **Native MS45 KWP `0x23` RAM-Logging Engine (Offline Core)** `[offline-ready]` — Burst-coalesced read-only `readMemoryByAddress` poller, declarative JSON `RamLogProfile`, 8 binary decoders (`U8`/`I8`/`U16Be`/`I16Be`/`U16Le`/`I16Le`/`U32Be`/`BoolBit`), 10-channel demo profile, Datazap CSV formatters, and `poll_ms45_ram_once` command in `src-tauri/src/protocol/ms45_ram.rs`.
 
 ### Milestone 5: Map Editing, XDF Support & Tune Management (Complete)
 - [x] **TunerPro `.xdf` Parser** `[offline-ready]` — Zero-dependency, CSP-safe `src/js/xdf_parser.js` parsing ms4x.net MS45.0/MS45.1 `.xdf` files (constants, flags, 2D/3D tables, math evaluator/inverter).
 - [x] **2D/3D Table & Scalar Editor** `[offline-ready]` — `Calibration Maps` tab (`#view-maps`, `src/js/maps_ui.js`) with 2D heatmap grid, pure-Canvas 3D isometric surface view, scalar/flag editors, and built-in `Load MS45 Demo`.
 - [x] **Tune Diff & Version Manager** `[offline-ready]` — Side-by-side Tune Diff vs. Stock, one-click Revert All, and Export Tuned `.bin`.
 
-### Milestone 6 (Completed Portions): Safety Interlocks, Checksum Engine & Post-Flash Audit Log
+### Milestone 6 (Completed Offline Portions): Safety Interlocks, Checksum Engine, Gated Flash State Machine & Audit UI
 - [x] **Pre-Flash Safety Interlocks** `[offline-ready]` — Hard-gated read-only evaluator in `src-tauri/src/protocol/safety.rs` (`pre_flash_safety_check` Tauri command + `Calibration Maps` UI checklist): verifies K-Line link stability (3 consecutive probes), battery voltage >= 12.5 V, engine off (`RPM == 0`), DME variant match (`MS45.0` vs `MS45.1`), re-hashed immutable read-only stock backup on disk, and two-step confirmation phrase.
 - [x] **MS45 Checksum & Signature Engine (Offline Core)** `[offline-ready]` — Pure-Rust parameterized CRC-16, CRC-32 (`ISO-HDLC` / `MPEG-2`), and big/little-endian 16/32-bit word sum engine with declarative JSON `ChecksumLayout` profiles, `skip_ranges` exclusion, read-only signature slot inspection, and `flash_approved` safety gating in `src-tauri/src/protocol/checksum.rs` (`verify_bin_checksums` & `recalculate_bin_checksums` commands).
-- [x] **Post-Flash Adaptation Reset & Audit Log** `[offline-ready]` — Append-only JSONL flash ledger (`~/beeemuu-exports/flash-vault/flash-audit.jsonl`) and dry-run-by-default post-flash DTC/adaptation reset orchestrator in `src-tauri/src/protocol/audit.rs` (`list_flash_audit_log` & `run_post_flash_reset` commands).
+- [x] **Post-Flash Adaptation Reset & Audit Log + Calibration Maps UI** `[offline-ready]` — Append-only JSONL flash ledger (`~/beeemuu-exports/flash-vault/flash-audit.jsonl`), dry-run-by-default post-flash DTC/adaptation reset orchestrator (`src-tauri/src/protocol/audit.rs`), and read-only Checksum Verification & Flash Audit Log controls inside `Calibration Maps` (`src/index.html`, `src/js/maps_ui.js`).
+- [x] **Hard-Gated MS45 Partial/Full Flash Orchestrator (Offline Core)** `[offline-ready]` — Complete `0x10 85` -> `0x27` -> `0x34` (block-size negotiation) -> chunked `0x36` (with retries & progress) -> `0x37` -> `0x11` -> post-flash audit state machine in `src-tauri/src/protocol/flash.rs` (`dry_run: true` default, blocked unless `flash_approved && ready_to_flash`, intentionally not exposed as a live UI write command until bench-tested).
 
-### Milestone 7 (Completed Portions): UI Themes, Multi-Distro Build Matrix & Offline MS45 Simulator
+### Milestone 7 (Completed Offline Portions): UI Themes, Multi-Distro Build Matrix, Simulator & E85 Scaffolding
 - [x] **UI Themes & High-Contrast Linux/WebKitGTK Readability** `[offline-ready]` — Fixed WebKitGTK `<select>` contrast and added 4 persisted themes (`Light`, `Dark`, `High Contrast`, `BMW Amber`).
 - [x] **Multi-Distro Build Matrix** `[offline-ready]` — Unified `scripts/build-packages.sh` (native host `.deb`, `.rpm`, `.AppImage` + rootless Podman `runc` Arch/CachyOS `.pkg.tar.zst` via `Dockerfile.arch-pkg`/`PKGBUILD.arch`, plus optional `--fedora-container` via `scripts/build-fedora-rpm.sh`).
-- [x] **Offline MS45 Simulator Fixtures** `[offline-ready]` — Stateful 2005 Z4 2.5i MS45.0 virtual DME (`Ms45SimTransport`) and deterministic JSON K-Line session replay (`SessionFixture` / `ReplayTransport`) in `src-tauri/src/protocol/ms45_sim.rs` with end-to-end `cargo test` coverage across fingerprinting, chunked `0x23` dumps, SHA-256 vaulting, pre-flash interlocks, `0x27` SecurityAccess lockouts, `0x34`/`0x36`/`0x37`/`0x11` flash state machines, and post-flash audit logging.
+- [x] **Offline MS45 Simulator Fixtures** `[offline-ready]` — Stateful 2005 Z4 2.5i MS45.0 virtual DME (`Ms45SimTransport`) and deterministic JSON K-Line session replay (`SessionFixture` / `ReplayTransport`) in `src-tauri/src/protocol/ms45_sim.rs`.
+- [x] **E85 Z4 Module Directory & Service-Function Scaffolding** `[offline-ready]` — 13 E85 K-Line/K-Bus modules (`GM5`, `DME`, `EGS`, `DSC`, `EPS`, `EWS`, `CID`, `IHKA`, `PDC`, `RAD`, `KOMBI`, `CVM`, `MRS`) and 8 `[UNVERIFIED]` service-function descriptors in `src-tauri/src/data/e85.rs` (`list_e85_modules`, `list_e85_service_functions`).
 
 ---
 
-## Remaining Backlog (3 Hardware-Gated Items)
+## Remaining Backlog
 
-### Milestone 4: Native High-Speed MS45 Datalogging
-- [ ] **Native MS45 KWP/DS2 RAM Logging** — Move beyond OBD-II Mode 01 PIDs to MS45-native telemetry: per-cylinder knock retard, VANOS intake/exhaust target vs. actual angle, DISA valve state, lambda integrator / O2 voltage (or wideband AFR on MS45.1), injector pulse width/duty cycle, and pedal vs. throttle blade angle.
+### Hardware-Gated Validation (Requires Live Z4 or Spare Bench MS45.0 DME)
+> **Hardware prerequisite:** Before testing any live writes on the car, acquire a spare used MS45.0 DME and a 12 V bench harness to validate flashing and recovery risk-free on a desk.
 
-### Milestone 6: Checksums, RSA Bypass & Safe Flashing (Write Path)
-> **Hardware prerequisite:** Before testing live writes on the car, acquire a spare used MS45.0 DME and a 12 V bench harness to validate flashing and recovery risk-free on a desk.
+- [ ] **Live Z4 OSID RAM Address Verification (M4)** — Dump stock 2005 Z4 MS45.0 binary (read-only), identify exact OSID (e.g., `4560BN00` / `4560BO00`), and populate verified A2L RAM addresses for per-cylinder knock retard, VANOS intake/exhaust actual vs. target, DISA state, lambda integrators, and injector pulse width.
+- [ ] **Bench DME Flash, OSID Checksum/RSA Layout & Recovery Validation (M6)** — Verify exact OSID CRC-32 + monitoring checksum + RSA handling against a spare bench MS45.0 DME, test `Partial128k` / `Full1m` writes via `protocol::flash`, and only then enable the guarded write button in the UI.
+- [ ] **Live E85 Module Scan & Service-Function Verification (M7)** — Confirm K-Bus module responses (`GM5`, `EWS3`, `CVM IV`, `EPS`, `DSC`, `EGS`) and validate real `0x31` routine IDs before flipping `verified: true`.
 
-- [ ] **128 KB Partial Flash & Full/Recovery Flash** — Fast calibration-only flashing via KWP `0x34`/`0x36`/`0x37` + `0x11` ECU reset, plus full-flash recovery mode (also supporting MS45.0 -> MS45.1 wideband conversion).
-
-### Milestone 7: E85 Z4 Chassis Polish & Regression Fixtures
-- [ ] **E85 Module & Service Functions** — Dedicated routines for E85-specific modules: EPS (electric power steering), DSC steering-angle calibration, GM5, CVM (convertible top), VANOS/throttle adaptation resets, and EWS-DME sync.
+### Milestone 8: MS45 Ecosystem Interop, M54 Health Diagnostics & EGS 5HP19 Support
+- [ ] **MS45 Binary Format Normalizer (`1024 KB` Full ↔ `116 KB` MS4X Partial ↔ `128 KB` Partial)** `[offline-ready]` — Automatically detect OSID (`4560BN00`, `4560BO00`, `4570LO00`), byte-swap status, and calibration slice (`0x40000–0x5CFFF` = 116 KB vs. 128 KB padded), and auto-align XDF base offsets so community MS45 definitions never suffer off-by-offset corruption.
+- [ ] **BMW SP-Daten `.0PA` / `.0DA` to Flat `.bin` Converter** `[offline-ready]` — Pure-Rust parser turning factory BMW SP-Daten `.0DA` (calibration) and `.0PA` (program) Intel-HEX/assembly files into verified flat stock reference `.bin` images for stock comparison and bench DME recovery.
+- [ ] **RomRaider XML Definition Importer** `[offline-ready]` — Zero-dependency, CSP-safe parser for `pazi88/Siemens_ms45_RR-definitions` RomRaider XML files alongside `xdf_parser.js`, immediately unlocking open-source MS45.0 (`4560BN00` / `4560BO00`) map definitions in `Calibration Maps`.
+- [ ] **E85 Chassis & Native RAM-Logger UI Panel** `[offline-ready]` — Wire `list_e85_modules`, `list_e85_service_functions`, and `poll_ms45_ram_once` into the desktop UI with a continuous CSV/Datazap RAM-log recorder and automatic rev-limit safety warning for automatic-transmission (EGS) vehicles.
+- [ ] **ZF 5HP19 Automatic Transmission (EGS `0x18`) Profile & DTC Pack** `[offline-ready]` — Dedicated EGS live-data profile (ATF temperature, turbine/input vs. output speed, gear, torque-converter clutch slip RPM, pressure-control solenoids) and 5HP19 BMW fault-code reference (`FC048/P0741` TCC slip, `FC065` gear monitoring, pressure-regulator faults) tailored to the 2.5i Automatic.
+- [ ] **INPA-Style M54 Guided Health Diagnostics** — Live rough-running per-cylinder smoothness bar chart, VANOS intake/exhaust step-response check, DISA flap actuation plausibility test, and map-controlled thermostat target-temperature monitor (96–102 °C stock vs. 87–90 °C sport tune).
 
 ---
 
 ## Safe Testing & Zero-Brick Strategy
 
 1. **Offline Testing (Zero Hardware):** Use built-in `Simulator` mode, `Calibration Maps -> Load MS45 Demo`, `Logging -> Load Z4 WOT Demo`, `cargo test`, and `npm run test:js`.
-2. **Read-Only Live Z4 Testing (Zero Brick Risk):** Everything currently wired into the UI is strictly **read-only** (`kdcan_preflight`, OBD-II live data, DTC/VIN/DME identification, and KWP `0x23` memory dumps to the immutable vault). No flash-erase or write commands are exposed in the UI yet. Keep a battery charger/tender on the car during longer dumps so voltage stays stable.
-3. **Bench DME Testing (Required Before Any Live Car Writes):** Buy a spare used MS45.0 DME + 12 V regulated power supply (13.0–13.8 V, >= 3 A) + OBD-II breakout harness (power, ground, ignition `+15`, K-Line). Validate Milestone 6 checksums, RSA bypass, partial flash, and recovery flows on the bench DME while the car's original DME stays untouched.
+2. **Read-Only Live Z4 Testing (Zero Brick Risk):** Everything currently wired into the UI is strictly **read-only** (`kdcan_preflight`, OBD-II live data, DTC/VIN/DME identification, KWP `0x23` memory dumps to the immutable vault, pre-flash safety checks, checksum verification, and dry-run audit logging). No flash-erase or write commands are exposed in the UI yet. Keep a battery charger/tender on the car during longer dumps so voltage stays stable.
+3. **Bench DME Testing (Required Before Any Live Car Writes):** Buy a spare used MS45.0 DME + 12 V regulated power supply (13.0–13.8 V, >= 3 A) + OBD-II breakout harness (power, ground, ignition `+15`, K-Line). Validate Milestone 6 checksums, RSA handling, partial flash, and recovery flows on the bench DME while the car's original DME stays untouched.
 4. **BDM Full-Clone Recovery Net (Optional):** MS45 exposes MPC555/556 BDM pads on the PCB; a BDM100/KTAG reader can clone and restore the entire flash even if a test write corrupts the bootloader.
