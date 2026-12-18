@@ -164,9 +164,13 @@ build_arch_pkg() {
   fi
 
   local mount_opt="rw"
-  [[ "${runtime}" == "podman" ]] && mount_opt="rw,Z"
+  local extra_run_flags=()
+  if [[ "${runtime}" == "podman" ]]; then
+    mount_opt="rw,Z"
+    extra_run_flags+=(--userns=keep-id)
+  fi
 
-  container_cmd "${runtime}" run --rm \
+  container_cmd "${runtime}" run --rm "${extra_run_flags[@]}" \
     -v "${REPO_ROOT}:/src:${mount_opt}" \
     -v "beemuu-arch-cargo:/home/builder/.cargo/registry" \
     -v "beemuu-arch-target:/target-arch" \
