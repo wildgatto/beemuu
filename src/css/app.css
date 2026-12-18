@@ -1988,3 +1988,24 @@ kbd {
   background: var(--input-bg); color: var(--text); font-size: 14px;
 }
 .maps-diff-card ul { margin: 8px 0 0 18px; display: flex; flex-direction: column; gap: 4px; }
+
+.maps-vault-card {
+  background: var(--surface-sub); border: 1px solid var(--border);
+  border-radius: 6px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
+}
+.maps-preflight-row, .maps-vault-controls {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+}
+.maps-preflight-row input[type="text"] {
+  width: 170px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 3px;
+  background: var(--input-bg); color: var(--text); font-size: 13px;
+}
+.maps-vault-table {
+  width: 100%; border-collapse: collapse; font-size: 13px;
+}
+.maps-vault-table th, .maps-vault-table td {
+  border: 1px solid var(--border); padding: 6px 8px; text-align: left;
+}
+.maps-vault-table th { background: var(--thead-bg); color: var(--thead-text); }
+.maps-badge-ok { color: var(--ok); font-weight: 600; }
+.maps-badge-warn { color: var(--warn); font-weight: 600; }

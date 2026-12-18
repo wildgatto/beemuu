@@ -124,6 +124,26 @@
               <h3>Tune Diff vs Stock</h3>
               <div id="maps-diff-body"></div>
             </div>
+            <div class="maps-vault-card">
+              <h3>K+DCAN Preflight &amp; Immutable Stock Backup Vault</h3>
+              <div class="maps-preflight-row">
+                <label for="maps-preflight-port">Serial port</label>
+                <input id="maps-preflight-port" type="text" value="/dev/ttyUSB0" placeholder="/dev/ttyUSB0" />
+                <button id="maps-preflight-btn" class="btn btn-small" type="button">Check Cable</button>
+                <span id="maps-preflight-result" class="muted" role="status" aria-live="polite"></span>
+              </div>
+              <div class="maps-vault-controls">
+                <select id="maps-dump-preset" aria-label="Read-only memory dump preset">
+                  <option value="ms45_partial_128k">MS45 Partial Calibration (128 KB @ 0x080000)</option>
+                  <option value="ms45_full_1m">MS45 Full Flash (1 MB @ 0x000000)</option>
+                  <option value="ms45_probe_256b">Quick Read-Only Probe (256 B @ 0x080000)</option>
+                </select>
+                <button id="maps-dump-btn" class="btn btn-primary btn-small" type="button">Read-Only Dump to Vault</button>
+                <button id="maps-vault-refresh" class="btn btn-small" type="button">Refresh Vault</button>
+              </div>
+              <p id="maps-vault-status" class="muted" role="status" aria-live="polite">Backups are stored read-only with SHA-256 manifests under ~/beeemuu-exports/flash-vault.</p>
+              <div id="maps-vault-list" class="maps-vault-list"></div>
+            </div>
           </div>
         </div>
       </div>

@@ -222,6 +222,22 @@
     };
   }
 
+  const DUMP_PRESETS = Object.freeze({
+    ms45_partial_128k: { target: 0x12, startAddr: 0x080000, totalLen: 131072, chunkSize: 128, label: "ms45_partial_128k" },
+    ms45_full_1m: { target: 0x12, startAddr: 0x000000, totalLen: 1048576, chunkSize: 128, label: "ms45_full_1m" },
+    ms45_probe_256b: { target: 0x12, startAddr: 0x080000, totalLen: 256, chunkSize: 128, label: "ms45_probe_256b" },
+  });
+
+  function formatPreflightSummary(rep) {
+    if (!rep) return { ok: false, text: "No preflight report returned." };
+    if (rep.ok) {
+      const lat = rep.latency_ms != null ? `${rep.latency_ms} ms` : "n/a";
+      return { ok: true, text: `Ready — ${rep.port} (FTDI latency: ${lat})` };
+    }
+    const detail = (rep.warnings && rep.warnings.length) ? rep.warnings.join(" ") : "Preflight check failed.";
+    return { ok: false, text: detail, fixCommand: rep.fix_command || null };
+  }
+
   function formatNumber(val, decimals) {
     if (!Number.isFinite(val)) return String(val);
     const d = Math.max(0, Math.min(6, Number.isFinite(decimals) ? decimals : 2));
@@ -764,6 +780,129 @@
       setStatus(`Exported ${a.download} (note: recalculate MS45 checksums before flashing).`);
     });
 
+    // --- K+DCAN Preflight & Immutable Stock Backup Vault (Milestone 3) ---
+    const tauriInvoke = (typeof window !== "undefined" && window.__TAURI__ && window.__TAURI__.core)
+      ? window.__TAURI__.core.invoke
+      : null;
+
+    function setVaultStatus(msg) {
+      const el = $id("maps-vault-status");
+      if (el) el.textContent = msg;
+    }
+
+    async function refreshVault() {
+      const listEl = $id("maps-vault-list");
+      if (!listEl) return;
+      if (!tauriInvoke) {
+        listEl.innerHTML = '<p class="muted">Backup vault requires the BeeEmUu desktop runtime.</p>';
+        return;
+      }
+      try {
+        const items = await tauriInvoke("list_flash_backups");
+        if (!items || !items.length) {
+          listEl.innerHTML = '<p class="muted">No backups in vault yet. Connect to the car and run a read-only dump to create your first stock backup.</p>';
+          return;
+        }
+        const tbl = document.createElement("table");
+        tbl.className = "maps-vault-table";
+        tbl.innerHTML = "<thead><tr><th>Backup</th><th>VIN</th><th>Size</th><th>SHA-256</th><th>Integrity</th></tr></thead>";
+        const tbody = document.createElement("tbody");
+        for (const rec of items) {
+          const tr = document.createElement("tr");
+          const stockTag = rec.is_stock ? '<span class="maps-badge-ok">STOCK</span> ' : "";
+          tr.innerHTML = `
+            <td>${stockTag}<strong>${rec.label}</strong><br><span class="muted">${rec.bin_filename}</span></td>
+            <td><code>${rec.vin || "—"}</code></td>
+            <td>${Number(rec.size_bytes).toLocaleString()} B</td>
+            <td><code title="${rec.sha256}">${String(rec.sha256).slice(0, 12)}…</code></td>
+            <td><button class="btn btn-small maps-verify-btn" type="button">Verify SHA-256</button> <span class="maps-verify-out muted"></span></td>
+          `;
+          const btn = tr.querySelector(".maps-verify-btn");
+          const out = tr.querySelector(".maps-verify-out");
+          btn.addEventListener("click", async () => {
+            btn.disabled = true;
+            out.textContent = "Verifying…";
+            try {
+              const ver = await tauriInvoke("verify_flash_backup", { id: rec.id });
+              if (ver.valid) {
+                out.className = "maps-verify-out maps-badge-ok";
+                out.textContent = ver.read_only ? "✓ Valid (read-only)" : "✓ Valid";
+              } else {
+                out.className = "maps-verify-out maps-badge-warn";
+                out.textContent = "✗ Hash mismatch!";
+              }
+            } catch (err) {
+              out.className = "maps-verify-out maps-badge-warn";
+              out.textContent = String(err);
+            } finally {
+              btn.disabled = false;
+            }
+          });
+          tbody.appendChild(tr);
+        }
+        tbl.appendChild(tbody);
+        listEl.innerHTML = "";
+        listEl.appendChild(tbl);
+      } catch (err) {
+        setVaultStatus(`Vault error: ${err}`);
+      }
+    }
+
+    $id("maps-preflight-btn")?.addEventListener("click", async () => {
+      const resEl = $id("maps-preflight-result");
+      const portInput = $id("maps-preflight-port");
+      const connPort = $id("conn-port");
+      const port = (portInput?.value || connPort?.value || "/dev/ttyUSB0").trim();
+      if (!tauriInvoke) {
+        if (resEl) resEl.textContent = "Preflight requires the BeeEmUu desktop runtime.";
+        return;
+      }
+      try {
+        const rep = await tauriInvoke("kdcan_preflight", { port });
+        const summary = formatPreflightSummary(rep);
+        if (resEl) {
+          resEl.className = summary.ok ? "maps-badge-ok" : "maps-badge-warn";
+          resEl.textContent = summary.text;
+        }
+      } catch (err) {
+        if (resEl) {
+          resEl.className = "maps-badge-warn";
+          resEl.textContent = `Preflight error: ${err}`;
+        }
+      }
+    });
+
+    $id("maps-dump-btn")?.addEventListener("click", async () => {
+      if (!tauriInvoke) {
+        setVaultStatus("ECU dump requires the BeeEmUu desktop runtime.");
+        return;
+      }
+      const key = $id("maps-dump-preset")?.value || "ms45_partial_128k";
+      const preset = DUMP_PRESETS[key] || DUMP_PRESETS.ms45_partial_128k;
+      const btn = $id("maps-dump-btn");
+      if (btn) btn.disabled = true;
+      setVaultStatus(`Reading ${preset.totalLen.toLocaleString()} bytes from ECU 0x${preset.target.toString(16).toUpperCase()} @ 0x${preset.startAddr.toString(16).toUpperCase()} (read-only KWP 0x23)…`);
+      try {
+        const rec = await tauriInvoke("dump_ecu_memory", {
+          target: preset.target,
+          startAddr: preset.startAddr,
+          totalLen: preset.totalLen,
+          chunkSize: preset.chunkSize,
+          label: preset.label,
+          isStock: true,
+        });
+        setVaultStatus(`Saved immutable backup ${rec.bin_filename} (${rec.size_bytes.toLocaleString()} B, SHA-256 ${rec.sha256.slice(0, 12)}…).`);
+        await refreshVault();
+      } catch (err) {
+        setVaultStatus(`Dump failed: ${err}`);
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    $id("maps-vault-refresh")?.addEventListener("click", refreshVault);
+    refreshVault();
+
     renderAll();
   }
 
@@ -772,6 +911,8 @@
     buildDemoMs45Fixture,
     heatmapColors,
     formatNumber,
+    DUMP_PRESETS,
+    formatPreflightSummary,
     renderSurface3D,
     initMapsUi,
   };

@@ -48,3 +48,29 @@ test("index.html and shell_nav.js wire Calibration Maps view", () => {
   assert.match(html, /js\/maps_ui\.js/);
   assert.match(nav, /view:\s*"maps"/);
 });
+
+test("DUMP_PRESETS and formatPreflightSummary cover MS45 dump sizes and latency warnings", () => {
+  assert.equal(mapsUi.DUMP_PRESETS.ms45_partial_128k.totalLen, 131072);
+  assert.equal(mapsUi.DUMP_PRESETS.ms45_full_1m.totalLen, 1048576);
+
+  const ok = mapsUi.formatPreflightSummary({ ok: true, port: "/dev/ttyUSB0", latency_ms: 1, warnings: [] });
+  assert.equal(ok.ok, true);
+  assert.match(ok.text, /1 ms/);
+
+  const bad = mapsUi.formatPreflightSummary({
+    ok: false,
+    port: "/dev/ttyUSB0",
+    latency_ms: 16,
+    warnings: ["FTDI latency_timer is 16 ms"],
+    fix_command: "echo 1 | sudo tee /sys/bus/usb-serial/devices/ttyUSB0/latency_timer",
+  });
+  assert.equal(bad.ok, false);
+  assert.match(bad.fixCommand, /echo 1 \| sudo tee/);
+});
+
+test("index.html wires preflight and backup vault controls inside view-maps", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(html, /id="maps-preflight-btn"/);
+  assert.match(html, /id="maps-dump-btn"/);
+  assert.match(html, /id="maps-vault-list"/);
+});
