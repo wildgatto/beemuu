@@ -66,7 +66,22 @@ Items tagged **`[offline-ready]`** can be implemented and unit-tested without co
 - [x] **RomRaider XML Definition Importer** `[offline-ready]` — Zero-dependency, CSP-safe parser for `pazi88/Siemens_ms45_RR-definitions` RomRaider XML files alongside `xdf_parser.js`, immediately unlocking open-source MS45.0 (`4560BN00` / `4560BO00`) map definitions in `Calibration Maps`.
 - [x] **E85 Chassis & Native RAM-Logger UI Panel** `[offline-ready]` — Wire `list_e85_modules`, `list_e85_service_functions`, and `poll_ms45_ram_once` into the desktop UI with a continuous CSV/Datazap RAM-log recorder and automatic rev-limit safety warning for automatic-transmission (EGS) vehicles.
 - [x] **ZF 5HP19 Automatic Transmission (EGS `0x18`) Profile & DTC Pack** `[offline-ready]` — Dedicated EGS live-data profile (ATF temperature, turbine/input vs. output speed, gear, torque-converter clutch slip RPM, pressure-control solenoids) and 5HP19 BMW fault-code reference (`FC048/P0741` TCC slip, `FC065` gear monitoring, pressure-regulator faults) tailored to the 2.5i Automatic.
-- [ ] **INPA-Style M54 Guided Health Diagnostics** — Live rough-running per-cylinder smoothness bar chart, VANOS intake/exhaust step-response check, DISA flap actuation plausibility test, and map-controlled thermostat target-temperature monitor (96–102 °C stock vs. 87–90 °C sport tune).
+- [x] **INPA-Style M54 Guided Health Diagnostics (UI + Demo + Live RAM Scaffold)** `[offline-ready]` — 6-cylinder rough-running smoothness SVG bar chart, Double-VANOS target vs. actual, DISA flap state, and map-controlled thermostat monitor (live OSID RAM address verification tracked under Hardware-Gated Validation).
+
+---
+
+### Milestone 9: Pro-Tier Parity Backlog (vs. MHD, bootmod3, WinOLS, TunerPro RT, xHP & ISTA)
+Competitive gaps identified against top-tier commercial/pro BMW suites:
+
+- [ ] **Pro 2D/3D Table Editing Tools (WinOLS / TunerPro RT)** `[offline-ready]` — Multi-cell drag selection, 1D/2D bilinear interpolation, 3D surface smoothing, bulk math (`+X`, `*X%`, `=X`), 50-step Undo/Redo stack, and Excel/CSV table clipboard copy-paste.
+- [ ] **Log-to-Map Hit Tracing & Trim/Knock Overlay (TunerPro RT / WinOLS)** `[offline-ready]` — Replay imported CSV/Datazap logs (or live RAM streams) onto 2D Calibration Maps to highlight visited RPM×Load cells with hit count, average STFT/LTFT/AFR error, and knock-retard markers.
+- [ ] **ASAP2 `.a2l` / DAMOS Map-Pack Importer (WinOLS)** `[offline-ready]` — Parse standard `.a2l` (`CHARACTERISTIC`, `AXIS_PTS`, `COMPU_METHOD`) definition files natively alongside TunerPro `.xdf` and RomRaider `.xml`.
+- [ ] **Versioned Tune Projects, Revision Comments & Reusable Change Scripts (WinOLS / bootmod3)** `[offline-ready]` — Store stock `.bin` + unlimited commented revisions in one project file, diff any two revisions, and export reusable calibration delta scripts across matching OSIDs.
+- [ ] **Configurable Live Gauge Dashboard & Audible/Visual Alerts (MHD / bootmod3)** `[offline-ready]` — Full-screen customizable dial/bar gauge dashboard (boost, wideband AFR, oil/coolant temp, timing, knock) with user-configurable warning thresholds.
+- [ ] **Transmission (TCU/EGS) Shift-Map & Torque-Limit Visualizer (xHP Flashtool)** `[offline-ready]` — Interactive RPM vs. Throttle % upshift/downshift curve editor, torque-limit-per-gear table view, and line-pressure helper for ZF `5HP19`/`6HP`/`8HP` EGS `.bin`/`.xdf` files (live TCU flashing remains hardware-gated).
+- [ ] **External Wideband O2 Serial/USB Bridge (Innovate / AEM / 14Point7)** `[hardware-gated]` — Stream live external wideband AFR over USB-serial directly into BeeEmUu Live Data, Gauges, and Datazap logs alongside K-Line/ENET DME channels (mandatory for boosted MS45.0/MS43 tuning).
+- [ ] **Bi-Directional Component Activation / Actuator Tests (INPA / ISTA)** `[hardware-gated]` — Confirmation-gated KWP/UDS `0x30`/`0x31` output tests (fuel pump prime, cooling fan PWM, VANOS solenoid test, DISA flap actuation, individual injector/coil cut).
+- [ ] **Chassis Module Coding & Backup (NCS Expert / BimmerCode)** `[hardware-gated]` — Read, auto-backup (`.TRC`), and safely edit body-module coding parameters (`GM5`, `KOMBI`, `LSZ`, `IHKA`, `CVM` one-touch convertible top) with rollback protection.
 
 ---
 
