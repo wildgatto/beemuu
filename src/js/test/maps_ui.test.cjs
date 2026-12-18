@@ -205,3 +205,9 @@ test("index.html wires checksum verification and flash audit log controls inside
   assert.match(html, /id="maps-audit-refresh-btn"/);
   assert.match(html, /id="maps-audit-dryrun-btn"/);
 });
+
+test("app.css overrides .panel overflow:hidden so Calibration Maps and Logging can scroll", () => {
+  const css = fs.readFileSync(path.join(__dirname, "../../css/app.css"), "utf8");
+  assert.match(css, /\.panel\.maps-panel\s*\{[^}]*height:\s*auto[^}]*overflow:\s*visible/);
+  assert.match(css, /#view-maps,\s*#view-logging\s*\{[^}]*height:\s*auto/);
+});

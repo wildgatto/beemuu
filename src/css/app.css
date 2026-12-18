@@ -1922,6 +1922,9 @@ kbd {
 }
 
 /* ---------- Calibration Maps & Tune Diff (Milestone 5) ---------- */
+#view-maps, #view-logging { height: auto; min-height: 100%; }
+#view-logging > .panel:first-child { height: auto; min-height: 420px; }
+.panel.maps-panel { height: auto; min-height: 0; overflow: visible; padding: 14px; }
 .maps-panel { display: flex; flex-direction: column; gap: 14px; }
 .maps-toolbar {
   display: flex; flex-wrap: wrap; justify-content: space-between;
