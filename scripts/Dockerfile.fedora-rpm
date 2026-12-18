@@ -1,0 +1,36 @@
+# Fedora native builder image for BeeEmUu Tauri 2 RPM packages.
+# Prevents Ubuntu-to-Fedora glibc / webkit2gtk shared-library drift.
+ARG FEDORA_VERSION=41
+FROM registry.fedoraproject.org/fedora:${FEDORA_VERSION}
+
+RUN dnf install -y \
+      gcc \
+      gcc-c++ \
+      make \
+      pkgconf-pkg-config \
+      openssl-devel \
+      systemd-devel \
+      webkit2gtk4.1-devel \
+      gtk3-devel \
+      libappindicator-gtk3-devel \
+      librsvg2-devel \
+      libsoup3-devel \
+      patchelf \
+      rpm-build \
+      nodejs \
+      npm \
+      curl \
+      git \
+      ca-certificates \
+    && dnf clean all
+
+# Install Rust toolchain via rustup (matching modern Tauri 2 MSRV)
+ENV RUSTUP_HOME=/usr/local/rustup \
+    CARGO_HOME=/usr/local/cargo \
+    PATH=/usr/local/cargo/bin:$PATH
+
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+      | sh -s -- -y --profile minimal --default-toolchain stable \
+    && rustc --version && cargo --version && node --version
+
+WORKDIR /src
