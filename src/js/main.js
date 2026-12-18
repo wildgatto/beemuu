@@ -4505,6 +4505,14 @@ $("btn-set-session").addEventListener("click", async () => {
   if (!connected) { log("Connect first."); return; }
   const address = parseInt($("sec-address").value, 10);
   const session = parseInt($("sec-session").value, 10);
+  const addrHex = `0x${address.toString(16).toUpperCase().padStart(2, "0")}`;
+  const sessHex = `0x${session.toString(16).toUpperCase().padStart(2, "0")}`;
+  if (session !== 0x01) {
+    const sessWarn = session === 0x02
+      ? `WARNING — Programming Session (${sessHex}) on ECU ${addrHex}:\n\nEntering Programming Session changes live ECU state, disables normal driving operation, and may leave fault codes or keep the module in bootloader mode until reset. Only proceed with the engine OFF and stable battery voltage (>= 12.5 V) — preferably on a bench ECU.\n\nProceed?`
+      : `WARNING — Extended Diagnostic Session (${sessHex}) on ECU ${addrHex}:\n\nThis changes the ECU's active diagnostic session state (required only for advanced routines). Ensure the engine is OFF if you plan to run active tests.\n\nProceed?`;
+    if (!await window.beeemuuDialog.ask(sessWarn)) return;
+  }
   clearSecCountdown();
   setSecStatus(false, address);
   try {
@@ -4518,6 +4526,13 @@ $("btn-set-session").addEventListener("click", async () => {
 $("btn-unlock").addEventListener("click", async () => {
   if (!connected) { log("Connect first."); return; }
   const address = parseInt($("sec-address").value, 10);
+  const addrHex = `0x${address.toString(16).toUpperCase().padStart(2, "0")}`;
+  const unlockWarn =
+    `WARNING — Security Access (0x27) on ECU ${addrHex}:\n\n` +
+    `Requesting security unlock sends a seed/key handshake to the module. ` +
+    `Sending an invalid key on a real BMW ECU can trigger a security lockout timer (NRC 0x36/0x37) ` +
+    `that blocks diagnostic access until the timer expires or ignition is cycled.\n\nProceed?`;
+  if (!await window.beeemuuDialog.ask(unlockWarn)) return;
   clearSecCountdown();
   const msg = $("sec-message");
   msg.textContent = "";

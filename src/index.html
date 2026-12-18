@@ -1032,10 +1032,12 @@
           <span id="sec-message" class="sec-message"></span>
         </div>
         <p class="session-hint muted">
-          Security unlock uses the module's seed/key algorithm. Only the
-          simulator's algorithm is built in; real BMW modules need their
-          per-ECU algorithm added in <code>commands.rs</code>. Some service
-          functions require an unlocked extended session.
+          <strong>Caution:</strong> Switching to Extended/Programming sessions or
+          requesting Security Access (<code>0x27</code>) changes live ECU state and
+          can trigger lockout timers on real BMW modules — both prompt for
+          confirmation first. Only the simulator's seed/key algorithm is built in;
+          real BMW modules need their per-ECU algorithm added in
+          <code>commands.rs</code>.
         </p>
       </div>
       <div class="panel">

@@ -2,7 +2,9 @@
 
 Practical walkthrough for using this fork (`wildgatto/beemuu`, branch `feat/e85-m54-ms45`) safely across **offline demo mode**, **read-only live Z4 sessions**, and **future spare-bench DME testing**.
 
-> **Safety posture:** Every control wired into the desktop UI is **strictly read-only** (`preflight`, live OBD-II/RAM polling, DME identification, KWP `0x23` backup dumps, checksum inspection, and dry-run audit checks). No flash-erase or live write commands are exposed in the UI until flashing and recovery are validated on a spare bench MS45.0 DME.
+**Safety posture & write-control inventory:**
+- **Zero flash/calibration write UI:** No flash-erase, KWP `0x34`/`0x36`/`0x37` write, or coding-write buttons exist in the desktop UI. All E85/MS45 tools (`Calibration Maps`, `Identify DME`, `Read-Only Dump to Vault`, `Verify Checksums`, `Dry-Run Post-Flash Reset`, `Poll MS45 RAM`) are strictly **read-only**.
+- **Confirmation-gated upstream diagnostic actions:** The only bus-mutating or session-changing controls in the app are upstream BeeEmUu's **Clear fault memory** (`Vehicle Test`), **Service Functions → Run** (which adds an explicit `UNVERIFIED routine` + high-risk hardware warning), **Diagnostics → Set session** (warns on Extended `0x03` and Programming `0x02`), and **Diagnostics → Security access (unlock)** (warns about `0x27` lockout timers). Every one requires explicit confirmation before transmitting.
 
 ---
 
