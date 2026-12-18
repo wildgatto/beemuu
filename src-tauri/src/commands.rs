@@ -232,6 +232,19 @@ pub async fn recalculate_bin_checksums(
     })
 }
 
+/// List E85 BMW Z4 (2003–2008) K-Line & K-Bus module metadata (read-only).
+#[tauri::command]
+pub async fn list_e85_modules() -> Vec<crate::data::e85::E85ModuleDef> {
+    crate::data::e85::E85_MODULES.to_vec()
+}
+
+/// List E85 BMW Z4 service-function scaffolding (all marked `verified: false`
+/// until bench/live-car routine validation).
+#[tauri::command]
+pub async fn list_e85_service_functions() -> Vec<service_functions::ServiceFunction> {
+    crate::data::e85::E85_SERVICE_FUNCTIONS.to_vec()
+}
+
 #[tauri::command]
 pub async fn connect(
     state: tauri::State<'_, AppState>,

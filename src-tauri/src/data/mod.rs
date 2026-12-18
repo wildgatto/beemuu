@@ -1,3 +1,4 @@
+pub mod e85;
 pub mod ecus;
 pub mod dtc;
 pub mod freeze;
