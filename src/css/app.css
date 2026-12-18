@@ -40,6 +40,7 @@
   --text-muted: #6b7a8f;
   --bg-input: #1a2230;
   --bg-secondary: transparent;
+  color-scheme: light;
 }
 
 /* Dark theme: the same semantic tokens in a workshop-at-night palette.
@@ -67,8 +68,78 @@ body[data-theme="dark"] {
   --status-off: #46586c;
   --err-bg: #3a1d1d;
   --ok-bg: #15301f;
-  --text-muted: #8496a9;
+  --text: #e6eef7;
+  --muted: #a6b7c9;
+  --ok: #46d185;
+  --warn: #f5a623;
+  --err: #ff6b6b;
+  --text-muted: #a6b7c9;
   --bg-secondary: #141d29;
+  color-scheme: dark;
+}
+
+/* High-Contrast Dark palette — WCAG AAA-class contrast for garage/laptop screens. */
+body[data-theme="dark"][data-palette="high-contrast"] {
+  --blue-deep: #090d14;
+  --blue-band: #101826;
+  --blue-accent: #3b95ff;
+  --blue-light: #1a2d47;
+  --bg: #080b10;
+  --panel: #101620;
+  --border: #4a627d;
+  --text: #ffffff;
+  --muted: #cfdbe8;
+  --ok: #52f29c;
+  --warn: #ffd166;
+  --err: #ff7070;
+  --input-bg: #0c121b;
+  --btn-face-hi: #1c293a;
+  --btn-face-lo: #121c29;
+  --row-border: #2a3c52;
+  --sel-bg: #1e4775;
+  --surface-sub: #121b27;
+  --surface-sunken: #0b1018;
+  --thead-bg: #152130;
+  --thead-text: #e2edf8;
+  --heading-text: #ffffff;
+  --status-off: #7a8fa6;
+  --err-bg: #451818;
+  --ok-bg: #113823;
+  --text-muted: #cfdbe8;
+  --bg-secondary: #0c121b;
+  color-scheme: dark;
+}
+
+/* BMW Amber Night palette — classic E85 Z4 / E46 amber-orange instrument cluster look. */
+body[data-theme="dark"][data-palette="bmw-amber"] {
+  --blue-deep: #120c09;
+  --blue-band: #1f140d;
+  --blue-accent: #e0761f;
+  --blue-light: #332014;
+  --bg: #0b0806;
+  --panel: #16110e;
+  --border: #4d3422;
+  --text: #fff1e0;
+  --muted: #cbb29a;
+  --ok: #5ce08e;
+  --warn: #ffb347;
+  --err: #ff6b57;
+  --input-bg: #120d0a;
+  --btn-face-hi: #2b1d14;
+  --btn-face-lo: #1e140e;
+  --row-border: #2c1e15;
+  --sel-bg: #4a2a14;
+  --surface-sub: #1b1410;
+  --surface-sunken: #100c09;
+  --thead-bg: #201610;
+  --thead-text: #ffbe78;
+  --heading-text: #ffd6a6;
+  --status-off: #785f4b;
+  --err-bg: #421914;
+  --ok-bg: #153320;
+  --text-muted: #cbb29a;
+  --bg-secondary: #120d0a;
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -106,9 +177,33 @@ body {
 .header-vehicle { flex: 1; text-align: center; }
 .vehicle-label { font-size: 13px; opacity: 0.85; }
 .header-conn { display: flex; align-items: center; gap: 8px; }
+/* Linux WebKitGTK draws native <select> controls with the light GTK theme
+   surface unless appearance is cleared; custom pure-CSS chevron keeps crisp
+   contrast in every theme without external assets or CSP issues. */
+select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--input-bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  padding-right: 24px;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text) 50%),
+                    linear-gradient(135deg, var(--text) 50%, transparent 50%);
+  background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+}
+select option, select optgroup {
+  background-color: var(--input-bg);
+  color: var(--text);
+}
 .header-conn select, .header-conn input[type="text"] {
   padding: 5px 8px; border-radius: 3px; border: 1px solid var(--border);
-  font-size: 13px; background: var(--input-bg); color: var(--text);
+  font-size: 13px; background-color: var(--input-bg); color: var(--text);
+}
+.header-conn select {
+  padding-right: 24px;
 }
 .conn-opts { display: inline-flex; align-items: center; gap: 6px; }
 .conn-opts.hidden { display: none; }

@@ -44,7 +44,7 @@ Items tagged **`[offline-ready]`** can be implemented and unit-tested without co
 - [ ] **Post-Flash Adaptation Reset & Audit Log** — Automatically clear DME fuel/throttle/VANOS adaptations and DTCs after a flash, and log every write (timestamp, SHA-256, ZB, battery voltage) to a persistent audit trail.
 
 ### Milestone 7: E85 Z4 Chassis Polish & Build Automation
-- [ ] **UI Themes & High-Contrast Linux/WebKitGTK Readability** `[offline-ready]` — Fix Linux WebKitGTK native `<select>` dropdown contrast (white background with light-gray text in dark mode) and add selectable themes (High-Contrast Dark, Daylight/Garage Light, BMW Amber Night) for outdoor and garage legibility.
+- [x] **UI Themes & High-Contrast Linux/WebKitGTK Readability** `[offline-ready]` — Fix Linux WebKitGTK native `<select>` dropdown contrast (white background with light-gray text in dark mode) and add selectable themes (High-Contrast Dark, Daylight/Garage Light, BMW Amber Night) for outdoor and garage legibility.
 - [ ] **E85 Module & Service Functions** — Dedicated routines for E85-specific modules: EPS (electric power steering), DSC steering-angle calibration, GM5, CVM (convertible top), VANOS/throttle adaptation resets, and EWS-DME sync.
 - [ ] **Fedora Container RPM Build Script** `[offline-ready]` — Add `scripts/build-fedora-rpm.sh` (Podman/Docker) so the Ubuntu build server can produce native Fedora RPMs without shared-library drift.
 - [ ] **Offline MS45 Simulator Fixtures** `[offline-ready]` — Record a real Z4 K-Line session into `cargo test` fixtures so reads, logging, XDF parsing, and flash state machines stay regression-tested offline.

@@ -108,12 +108,28 @@ function log(text) {
  * localStorage key ("beeemuu_dark") is migrated once at boot by
  * loadWorkspace(); the OS `prefers-color-scheme` preference remains the
  * default when no workspace file exists. */
-function applyTheme(dark) {
-  document.body.dataset.theme = dark ? "dark" : "light";
-  $("btn-theme").textContent = dark ? "☀" : "🌙";
+const VALID_THEMES = ["light", "dark", "high-contrast", "bmw-amber"];
+function normalizeTheme(themeOrDark) {
+  if (typeof themeOrDark === "boolean") return themeOrDark ? "dark" : "light";
+  return VALID_THEMES.includes(themeOrDark) ? themeOrDark : "dark";
+}
+function applyTheme(themeOrDark) {
+  const palette = normalizeTheme(themeOrDark);
+  const isDark = palette !== "light";
+  document.body.dataset.theme = isDark ? "dark" : "light";
+  document.body.dataset.palette = palette;
+  const btn = $("btn-theme");
+  if (btn) {
+    btn.textContent = isDark ? "☀" : "🌙";
+    btn.setAttribute("aria-checked", isDark ? "true" : "false");
+  }
+  const sel = $("theme-select");
+  if (sel && sel.value !== palette) sel.value = palette;
 }
 function toggleTheme() {
-  applyTheme(document.body.dataset.theme !== "dark");
+  const cur = normalizeTheme(document.body.dataset.palette || document.body.dataset.theme);
+  const next = VALID_THEMES[(VALID_THEMES.indexOf(cur) + 1) % VALID_THEMES.length];
+  applyTheme(next);
   saveSettings();
 }
 
@@ -131,7 +147,7 @@ function toggleTheme() {
 function saveSettings() {
   try {
     const ws = workspaceState;
-    ws.theme = document.body.dataset.theme === "dark" ? "dark" : "light";
+    ws.theme = normalizeTheme(document.body.dataset.palette || document.body.dataset.theme);
     ws.mode = $("app-mode").value;
     const tab = document.querySelector(".tab.active");
     if (tab) ws.activeTab = tab.dataset.view;
@@ -442,6 +458,7 @@ $("conn-dcan").addEventListener("change", saveSettings);
 $("conn-addr").addEventListener("input", saveSettings);
 
 $("btn-theme").addEventListener("click", toggleTheme);
+if ($("theme-select")) $("theme-select").addEventListener("change", (e) => { applyTheme(e.target.value); saveSettings(); });
 
 async function refreshPorts() {
   const ports = await invoke("list_ports");
@@ -3506,14 +3523,14 @@ logTick = async function(){
         // g has min/max/unit; profile is current live-profile
         return { profile_id: $("live-profile")?.value || "unknown", param_id: id, min: g.min ?? 0, max: g.max ?? 100 };
       });
-      const theme = document.body.getAttribute("data-theme") || "dark";
+      const theme = document.body.getAttribute("data-palette") || document.body.getAttribute("data-theme") || "dark";
       window.beeemuuWorkspace.save(list, theme);
     }catch{}
   }
   function loadWorkspaceGauges(){
     try{
       const ws = window.beeemuuWorkspace.load();
-      if (ws.theme) document.body.setAttribute("data-theme", ws.theme);
+      if (ws.theme) applyTheme(ws.theme);
       // defer gauge restore until profiles populated
       setTimeout(()=>{
         for(const e of ws.gauges){
@@ -3535,6 +3552,7 @@ logTick = async function(){
   document.addEventListener("DOMContentLoaded", loadWorkspaceGauges);
   // also save on theme toggle if exists
   const btnTheme=$("btn-theme"); if(btnTheme) btnTheme.addEventListener("click", ()=>setTimeout(saveWorkspaceGauges, 300));
+  const selTheme=$("theme-select"); if(selTheme) selTheme.addEventListener("change", ()=>setTimeout(saveWorkspaceGauges, 300));
 })();
 
 // External log import (Bootmod3/MHD) — read-only, reuses LogSession shape
@@ -4772,7 +4790,7 @@ document.querySelectorAll(".tab").forEach((tab) => {
   workspaceState = (await loadWorkspace()) || {};
   applyTheme(
     workspaceState.theme
-      ? workspaceState.theme === "dark"
+      ? workspaceState.theme
       : window.matchMedia("(prefers-color-scheme: dark)").matches
   );
   loadServiceFunctions();

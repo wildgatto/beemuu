@@ -52,7 +52,13 @@
         <option value="advanced" data-i18n="mode_advanced">Advanced</option>
         <option value="developer" data-i18n="mode_developer">Developer</option>
       </select>
-      <button id="btn-theme" aria-label="Toggle dark/light theme" title="Toggle dark mode" role="switch" aria-checked="false">🌙</button>
+      <select id="theme-select" class="app-mode" aria-label="Color theme" title="Color theme">
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+        <option value="high-contrast">High Contrast</option>
+        <option value="bmw-amber">BMW Amber</option>
+      </select>
+      <button id="btn-theme" aria-label="Cycle color theme" title="Cycle color theme" role="switch" aria-checked="false">🌙</button>
       <button id="btn-about" class="btn" title="About &amp; license">ⓘ</button>
     </div>
   </header>
