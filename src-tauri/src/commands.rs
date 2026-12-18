@@ -657,6 +657,15 @@ pub struct SecurityResult {
 }
 
 #[derive(Serialize)]
+pub struct SeedResult {
+    pub already_unlocked: bool,
+    pub seed_hex: Option<String>,
+    pub has_registered_algo: bool,
+    pub nrc: Option<u8>,
+    pub message: String,
+}
+
+#[derive(Serialize)]
 pub struct SecurityStatus {
     pub address: u8,
     pub unlocked: bool,
@@ -694,6 +703,49 @@ pub async fn security_access(
             Err(e) => Ok(SecurityResult {
                 granted: false,
                 already_unlocked: false,
+                nrc: e.nrc,
+                message: e.message,
+            }),
+        }
+    })
+}
+
+/// Read-only KWP/UDS `27 <level>` requestSeed probe. Returns the raw seed
+/// hex (or `already_unlocked`) plus whether an algorithm is registered.
+#[tauri::command]
+pub async fn request_security_seed(
+    state: tauri::State<'_, AppState>,
+    address: u8,
+    level: u8,
+) -> Result<SeedResult, String> {
+    let has_registered_algo = protocol::security::registry().has(address, level);
+    with_transport(&state, |t| {
+        match protocol::security::request_seed(t, address, level) {
+            Ok(protocol::security::SeedResponse::AlreadyUnlocked) => Ok(SeedResult {
+                already_unlocked: true,
+                seed_hex: None,
+                has_registered_algo,
+                nrc: None,
+                message: "Already unlocked".to_string(),
+            }),
+            Ok(protocol::security::SeedResponse::Seed(bytes)) => {
+                let mut hex = String::with_capacity(bytes.len() * 2);
+                for b in &bytes {
+                    use std::fmt::Write;
+                    let _ = write!(&mut hex, "{b:02X}");
+                }
+                Ok(SeedResult {
+                    already_unlocked: false,
+                    seed_hex: Some(hex),
+                    has_registered_algo,
+                    nrc: None,
+                    message: format!("Received {}-byte seed for level 0x{level:02X}", bytes.len()),
+                })
+            }
+            Err(e) => Ok(SeedResult {
+                already_unlocked: false,
+                seed_hex: None,
+                has_registered_algo,
                 nrc: e.nrc,
                 message: e.message,
             }),

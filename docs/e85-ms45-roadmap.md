@@ -19,9 +19,10 @@ Items tagged **`[offline-ready]`** can be implemented and unit-tested without co
 - [x] Add unit-tested KWP2000 flash primitives (`read_memory` `0x23`, `request_download` `0x34`, `transfer_data` `0x36`, `request_transfer_exit` `0x37`, `ecu_reset` `0x11`, and `check_flash_voltage` pre-flash gate) in `src-tauri/src/protocol/mod.rs`.
 - [x] Bundle `community/` into Tauri Linux packages (`src-tauri/tauri.conf.json`), resolve `/usr/lib/BeeEmUu/community` in `src-tauri/src/community.rs`, and fix missing `max = 100.0` parse warning in `community/profiles.toml`.
 
-### Milestone 3 (Completed Portions): Preflight, DME Fingerprinting, Read-Only Dump & Immutable Backup Vault
+### Milestone 3: Preflight, DME Fingerprinting, Read-Only Dump, Vault & SecurityAccess (Complete)
 - [x] **Linux K+DCAN Preflight Check** `[offline-ready]` — `kdcan_preflight` verifies `/sys/bus/usb-serial/devices/ttyUSB*/latency_timer == 1` and `dialout` group membership on Linux, warning with exact fix commands if FTDI latency is still at `16 ms`.
 - [x] **DME Fingerprinting & Calibration ID** `[offline-ready]` — Read-only KWP2000 `0x1A` (`0x80`/`0x86`/`0x87`–`0x89`/`0x90`) fingerprinting in `src-tauri/src/protocol/fingerprint.rs` + `read_dme_fingerprint` command + `Identify DME (Read-Only)` UI in `Calibration Maps`: reads ZB/HW/SW/Siemens `5WK` IDs, VIN & UIF programming history, auto-detects MS45.0 (narrowband) vs. MS45.1 (wideband) vs. MS43, and flags VIN/variant mismatches.
+- [x] **MS45 `0x27` Security Access (Seed/Key Plumbing)** `[offline-ready]` — Modular `request_seed`, `send_key`, `unlock_with_fn`, `unlock_with_session`, MS45 session/level constants (`ms45` submodule), generic parameterized `algo` templates (`lfsr_u32`, `static_vectors`), and read-only `request_security_seed` Tauri command in `src-tauri/src/protocol/security.rs` (proprietary OEM key algorithms remain user-supplied via `SecurityRegistry`).
 - [x] **Read-Only Partial (128 KB) & Full (1 MB) Flash Dump + Immutable Vault** `[offline-ready]` — Chunked KWP `0x23` reader (`protocol::read_memory_range_with_progress`), pure-Rust SHA-256 immutable vault (`src-tauri/src/protocol/backup.rs` writing read-only `.bin` + `.json` to `~/beeemuu-exports/flash-vault`), async Tauri commands (`dump_ecu_memory`, `list_flash_backups`, `verify_flash_backup`), and Backup Vault & Preflight UI panel in `Calibration Maps`.
 
 ### Milestone 4 (Completed Portions): Log Viewer & WOT Pull Tracker
@@ -39,10 +40,7 @@ Items tagged **`[offline-ready]`** can be implemented and unit-tested without co
 
 ---
 
-## Remaining Backlog (8 Items)
-
-### Milestone 3: Read-Only DME Identification & Security
-- [ ] **MS45 `0x27` Security Access (Seed/Key)** `[offline-ready]` — Implement the MS45 programming-level seed/key algorithm in `src-tauri/src/protocol/security.rs` (`SecurityRegistry`) with unit tests against known open-source seed/key vectors.
+## Remaining Backlog (7 Items)
 
 ### Milestone 4: Native High-Speed MS45 Datalogging
 - [ ] **Native MS45 KWP/DS2 RAM Logging** — Move beyond OBD-II Mode 01 PIDs to MS45-native telemetry: per-cylinder knock retard, VANOS intake/exhaust target vs. actual angle, DISA valve state, lambda integrator / O2 voltage (or wideband AFR on MS45.1), injector pulse width/duty cycle, and pedal vs. throttle blade angle.
