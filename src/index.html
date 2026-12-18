@@ -439,6 +439,32 @@
           </div>
         </div>
       </div>
+
+      <div id="log-analyzer-panel" class="panel maps-panel" style="margin-top:12px">
+        <div class="maps-toolbar">
+          <div class="maps-toolbar-title">
+            <h2>CSV / Datazap Log Analyzer &amp; WOT Pull Tracker</h2>
+            <p id="la-status" class="muted" role="status" aria-live="polite">Import any CSV/Datazap datalog or load the demo 2005 Z4 WOT log.</p>
+          </div>
+          <div class="maps-toolbar-actions">
+            <button id="la-load-demo" class="btn btn-primary btn-small" type="button">Load Z4 WOT Demo</button>
+            <label class="btn btn-small">Import CSV <input id="la-csv-file" type="file" accept=".csv,.txt" hidden /></label>
+            <button id="la-export-csv" class="btn btn-small" type="button" disabled>Export Datazap CSV</button>
+          </div>
+        </div>
+        <canvas id="la-chart" class="maps-surface-canvas" width="900" height="260" style="max-width:100%"></canvas>
+        <div class="maps-diff-card">
+          <h3>Detected WOT Pulls (2,500 → 6,000 RPM Benchmark)</h3>
+          <div id="la-pulls"><p class="muted">Load a log to detect WOT pulls automatically.</p></div>
+        </div>
+        <div class="maps-diff-card">
+          <div class="maps-table-head">
+            <h3>RPM × Load Heatmap</h3>
+            <select id="la-heat-channel" aria-label="Heatmap channel"></select>
+          </div>
+          <div id="la-heatmap" class="maps-grid-wrap"><p class="muted">Load a log to inspect fuel-trim and timing heatmaps.</p></div>
+        </div>
+      </div>
     </section>
 
     <!-- ============ VEHICLE INFO ============ -->
@@ -1277,6 +1303,7 @@
   <script src="js/cbs_boot.js"></script>
   <script src="js/xdf_parser.js"></script>
   <script src="js/maps_ui.js"></script>
+  <script src="js/log_analyzer.js"></script>
 
   <!-- Command palette + shortcut reference (v6.0.0) -->
   <div id="shell-palette" class="shell-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shell-palette-title">

@@ -27,8 +27,8 @@ Items tagged **`[offline-ready]`** can be implemented and unit-tested without co
 
 ### Milestone 4: High-Speed MS45 Datalogging & Analysis
 - [ ] **Native MS45 KWP/DS2 RAM Logging** — Move beyond OBD-II Mode 01 PIDs to MS45-native telemetry: per-cylinder knock retard, VANOS intake/exhaust target vs. actual angle, DISA valve state, lambda integrator / O2 voltage (or wideband AFR on MS45.1), injector pulse width/duty cycle, and pedal vs. throttle blade angle.
-- [ ] **CSV / Datazap Export & In-App Log Viewer** `[offline-ready]` — Export logs in standard CSV/Datazap format and add an interactive multi-axis log viewer with RPM-vs-load heatmaps (fuel trim error and knock cells) and pull-by-pull overlays.
-- [ ] **WOT Pull & Virtual Dyno Tracker** `[offline-ready]` — Auto-detect repeatable 2nd/3rd gear WOT pulls (e.g., 2,500–6,500 RPM) for consistent before/after tune comparisons.
+- [x] **CSV / Datazap Export & In-App Log Viewer** `[offline-ready]` — Export logs in standard CSV/Datazap format and add an interactive multi-axis log viewer with RPM-vs-load heatmaps (fuel trim error and knock cells) and pull-by-pull overlays.
+- [x] **WOT Pull & Virtual Dyno Tracker** `[offline-ready]` — Auto-detect repeatable 2nd/3rd gear WOT pulls (e.g., 2,500–6,500 RPM) for consistent before/after tune comparisons.
 
 ### Milestone 5: Map Editing, XDF Support & Tune Management
 - [x] **TunerPro `.xdf` Parser** `[offline-ready]` — Parse community ms4x.net MS45.0/MS45.1 `.xdf` files directly in Rust/JS instead of hardcoding map offsets per software version.
