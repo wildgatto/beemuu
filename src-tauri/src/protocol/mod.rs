@@ -6,6 +6,7 @@ pub mod backup;
 pub mod checksum;
 pub mod fingerprint;
 pub mod flash;
+pub mod ms45_bin;
 pub mod ms45_ram;
 pub mod ms45_sim;
 pub mod safety;

@@ -259,6 +259,15 @@ pub async fn poll_ms45_ram_once(
     with_transport(&state, |t| protocol::ms45_ram::poll_ram_profile(t, &profile))
 }
 
+/// Read-only inspection of an MS45 `.bin` file: detects 1024 KB full vs.
+/// 116 KB MS4X partial vs. 128 KB partial, OSID, variant, and 16-bit BDM byte-swap.
+#[tauri::command]
+pub async fn inspect_ms45_bin_file(bin_path: String) -> Result<protocol::ms45_bin::Ms45BinInfo, String> {
+    let bytes = std::fs::read(&bin_path)
+        .map_err(|e| format!("Failed to read binary '{bin_path}': {e}"))?;
+    Ok(protocol::ms45_bin::inspect_ms45_binary(&bytes))
+}
+
 #[tauri::command]
 pub async fn connect(
     state: tauri::State<'_, AppState>,

@@ -92,6 +92,7 @@ pub fn run() {
             commands::list_e85_modules,
             commands::list_e85_service_functions,
             commands::poll_ms45_ram_once,
+            commands::inspect_ms45_bin_file,
             commands::connect,
             commands::disconnect,
             commands::discover_enet_targets,
