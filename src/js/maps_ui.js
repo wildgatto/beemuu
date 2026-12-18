@@ -285,6 +285,52 @@
     };
   }
 
+  function formatChecksumReport(rep) {
+    if (!rep) return { ok: false, badge: "No checksum report", lines: [], warnings: [] };
+    const zones = Array.isArray(rep.zones) ? rep.zones : [];
+    const passed = zones.filter((z) => z.valid).length;
+    const total = zones.length;
+    let badge;
+    if (rep.flash_approved) {
+      badge = `✓ Flash Approved (${passed}/${total} verified zones valid)`;
+    } else if (rep.all_valid) {
+      badge = `⚠ Valid (${passed}/${total}) — Not Flash-Approved (${rep.demo_only ? "demo layout" : "unverified zones"})`;
+    } else {
+      badge = `✗ Checksum Mismatch (${passed}/${total} valid)`;
+    }
+    const lines = zones.map((z) => {
+      const mark = z.valid ? "✓" : "✗";
+      const offsetHex = `0x${Number(z.store_offset || 0).toString(16).toUpperCase()}`;
+      const verTag = z.verified ? "verified" : "unverified";
+      return `${mark} ${z.label} @ ${offsetHex} (${verTag}): stored ${z.stored_hex} / expected ${z.expected_hex}`;
+    });
+    const sigs = Array.isArray(rep.signatures) ? rep.signatures : [];
+    for (const s of sigs) {
+      const state = s.all_erased_ff ? "all 0xFF (erased)" : (s.all_zero ? "all 0x00" : "populated");
+      const sha = s.sha256 ? String(s.sha256).slice(0, 12) : "—";
+      lines.push(`• Signature ${s.label} (${s.length} B): ${state}, SHA-256 ${sha}…`);
+    }
+    const warnings = Array.isArray(rep.warnings) ? rep.warnings.slice() : [];
+    return { ok: Boolean(rep.flash_approved), allValid: Boolean(rep.all_valid), badge, lines, warnings };
+  }
+
+  function formatAuditLog(entries) {
+    const list = Array.isArray(entries) ? entries : [];
+    if (!list.length) {
+      return { count: 0, badge: "0 audit entries recorded yet.", lines: [] };
+    }
+    const lines = list.slice(0, 10).map((e) => {
+      const ts = e.timestamp_utc || "unknown-time";
+      const op = e.operation || "flash";
+      const outcome = e.outcome || "unknown";
+      const zb = e.zb_number ? `ZB ${e.zb_number}` : "ZB —";
+      const volts = (typeof e.battery_voltage_v === "number") ? `${e.battery_voltage_v.toFixed(2)} V` : "— V";
+      const steps = Array.isArray(e.reset_steps) ? e.reset_steps.length : 0;
+      return `[${ts}] ${op} (${outcome}) — ${zb} | ${volts} | ${steps} reset step(s)`;
+    });
+    return { count: list.length, badge: `${list.length} audit entry(s) in flash-audit.jsonl`, lines };
+  }
+
   function formatSafetyReport(rep) {
     if (!rep) {
       return { ok: false, badge: "No safety report returned.", lines: [], blockers: [] };
@@ -1066,6 +1112,123 @@
       }
     });
 
+    $id("maps-checksum-btn")?.addEventListener("click", async () => {
+      const pathInput = $id("maps-checksum-path");
+      const badgeEl = $id("maps-checksum-badge");
+      const detailsEl = $id("maps-checksum-details");
+      const btn = $id("maps-checksum-btn");
+      if (!tauriInvoke) {
+        if (badgeEl) badgeEl.textContent = "Checksum verification requires the BeeEmUu desktop runtime.";
+        return;
+      }
+      const binPath = (pathInput?.value || "").trim();
+      if (!binPath) {
+        if (badgeEl) {
+          badgeEl.className = "maps-badge-warn";
+          badgeEl.textContent = "Enter a .bin path to verify.";
+        }
+        return;
+      }
+      if (btn) btn.disabled = true;
+      if (badgeEl) {
+        badgeEl.className = "muted";
+        badgeEl.textContent = "Verifying MS45 checksums (read-only)…";
+      }
+      try {
+        const rep = await tauriInvoke("verify_bin_checksums", { binPath, layoutJson: null });
+        const fmt = formatChecksumReport(rep);
+        if (badgeEl) {
+          badgeEl.className = fmt.ok ? "maps-badge-ok" : "maps-badge-warn";
+          badgeEl.textContent = fmt.badge;
+        }
+        if (detailsEl) {
+          detailsEl.innerHTML = "";
+          for (const line of fmt.lines) {
+            const p = document.createElement("p");
+            p.className = line.startsWith("✓") ? "maps-fp-line maps-badge-ok" : (line.startsWith("✗") ? "maps-fp-line maps-badge-warn" : "maps-fp-line muted");
+            p.textContent = line;
+            detailsEl.appendChild(p);
+          }
+          for (const w of fmt.warnings) {
+            const p = document.createElement("p");
+            p.className = "maps-badge-warn";
+            p.textContent = `⚠ ${w}`;
+            detailsEl.appendChild(p);
+          }
+          detailsEl.hidden = false;
+        }
+      } catch (err) {
+        if (badgeEl) {
+          badgeEl.className = "maps-badge-warn";
+          badgeEl.textContent = `Checksum error: ${err}`;
+        }
+        if (detailsEl) detailsEl.hidden = true;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
+    async function refreshAuditLog() {
+      const badgeEl = $id("maps-audit-badge");
+      const detailsEl = $id("maps-audit-details");
+      if (!tauriInvoke) {
+        if (badgeEl) badgeEl.textContent = "Flash audit log requires the BeeEmUu desktop runtime.";
+        return;
+      }
+      try {
+        const entries = await tauriInvoke("list_flash_audit_log");
+        const fmt = formatAuditLog(entries);
+        if (badgeEl) {
+          badgeEl.className = fmt.count > 0 ? "maps-badge-ok" : "muted";
+          badgeEl.textContent = fmt.badge;
+        }
+        if (detailsEl) {
+          detailsEl.innerHTML = "";
+          for (const line of fmt.lines) {
+            const p = document.createElement("p");
+            p.className = "maps-fp-line";
+            p.textContent = line;
+            detailsEl.appendChild(p);
+          }
+          detailsEl.hidden = fmt.lines.length === 0;
+        }
+      } catch (err) {
+        if (badgeEl) {
+          badgeEl.className = "maps-badge-warn";
+          badgeEl.textContent = `Audit log error: ${err}`;
+        }
+      }
+    }
+
+    $id("maps-audit-refresh-btn")?.addEventListener("click", refreshAuditLog);
+    $id("maps-audit-dryrun-btn")?.addEventListener("click", async () => {
+      const badgeEl = $id("maps-audit-badge");
+      const btn = $id("maps-audit-dryrun-btn");
+      if (!tauriInvoke) {
+        if (badgeEl) badgeEl.textContent = "Dry-run reset requires the BeeEmUu desktop runtime.";
+        return;
+      }
+      if (btn) btn.disabled = true;
+      try {
+        await tauriInvoke("run_post_flash_reset", {
+          target: 0x12,
+          clearDtcs: true,
+          routines: [],
+          dryRun: true,
+          stockBackupId: null,
+          notes: "UI dry-run post-flash reset check",
+        });
+        await refreshAuditLog();
+      } catch (err) {
+        if (badgeEl) {
+          badgeEl.className = "maps-badge-warn";
+          badgeEl.textContent = `Dry-run error: ${err}`;
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
     $id("maps-vault-refresh")?.addEventListener("click", refreshVault);
     refreshVault();
 
@@ -1081,6 +1244,8 @@
     formatPreflightSummary,
     formatDmeFingerprint,
     formatSafetyReport,
+    formatChecksumReport,
+    formatAuditLog,
     renderSurface3D,
     initMapsUi,
   };

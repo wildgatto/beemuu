@@ -142,3 +142,66 @@ test("index.html wires pre-flash safety check controls inside view-maps", () => 
   assert.match(html, /id="maps-safety-badge"/);
   assert.match(html, /id="maps-safety-details"/);
 });
+
+test("formatChecksumReport distinguishes flash-approved, demo-valid, and mismatch states", () => {
+  const demoValid = mapsUi.formatChecksumReport({
+    all_valid: true,
+    flash_approved: false,
+    demo_only: true,
+    zones: [
+      { label: "Header CRC-16", store_offset: 0x1fe, stored_hex: "29B1", expected_hex: "29B1", valid: true, verified: false },
+    ],
+    signatures: [
+      { label: "Demo RSA", length: 128, all_erased_ff: true, all_zero: false, sha256: "abcdef1234567890" },
+    ],
+    warnings: ["Demo layout active"],
+  });
+  assert.equal(demoValid.ok, false);
+  assert.equal(demoValid.allValid, true);
+  assert.match(demoValid.badge, /Not Flash-Approved/);
+  assert.equal(demoValid.lines.length, 2);
+  assert.match(demoValid.lines[0], /^✓ Header CRC-16 @ 0x1FE/);
+  assert.match(demoValid.lines[1], /all 0xFF/);
+
+  const approved = mapsUi.formatChecksumReport({
+    all_valid: true,
+    flash_approved: true,
+    demo_only: false,
+    zones: [
+      { label: "Cal CRC-32", store_offset: 0x1fffc, stored_hex: "0376E6E7", expected_hex: "0376E6E7", valid: true, verified: true },
+    ],
+    signatures: [],
+    warnings: [],
+  });
+  assert.equal(approved.ok, true);
+  assert.match(approved.badge, /Flash Approved/);
+});
+
+test("formatAuditLog summarizes flash-audit.jsonl entries cleanly", () => {
+  const empty = mapsUi.formatAuditLog([]);
+  assert.equal(empty.count, 0);
+  assert.equal(empty.lines.length, 0);
+
+  const filled = mapsUi.formatAuditLog([
+    {
+      timestamp_utc: "2026-12-18T14:30:00Z",
+      operation: "post_flash_reset",
+      outcome: "dry_run",
+      zb_number: "7561504",
+      battery_voltage_v: 13.4,
+      reset_steps: [{ id: "clear_dtcs" }],
+    },
+  ]);
+  assert.equal(filled.count, 1);
+  assert.match(filled.lines[0], /post_flash_reset \(dry_run\)/);
+  assert.match(filled.lines[0], /ZB 7561504/);
+  assert.match(filled.lines[0], /13\.40 V/);
+});
+
+test("index.html wires checksum verification and flash audit log controls inside view-maps", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(html, /id="maps-checksum-path"/);
+  assert.match(html, /id="maps-checksum-btn"/);
+  assert.match(html, /id="maps-audit-refresh-btn"/);
+  assert.match(html, /id="maps-audit-dryrun-btn"/);
+});

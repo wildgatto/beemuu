@@ -153,6 +153,19 @@
                 <span id="maps-safety-badge" class="muted" role="status" aria-live="polite">Verify link, voltage (&gt;= 12.5 V), engine off, DME variant &amp; stock backup.</span>
               </div>
               <div id="maps-safety-details" class="maps-fingerprint-details" hidden></div>
+              <div class="maps-preflight-row">
+                <label for="maps-checksum-path">Binary path</label>
+                <input id="maps-checksum-path" type="text" placeholder="~/beeemuu-exports/flash-vault/ms45_stock.bin" />
+                <button id="maps-checksum-btn" class="btn btn-small" type="button">Verify Checksums</button>
+                <span id="maps-checksum-badge" class="muted" role="status" aria-live="polite">Read-only CRC-16/CRC-32 &amp; signature slot check.</span>
+              </div>
+              <div id="maps-checksum-details" class="maps-fingerprint-details" hidden></div>
+              <div class="maps-fingerprint-row">
+                <button id="maps-audit-refresh-btn" class="btn btn-small" type="button">Refresh Flash Audit Log</button>
+                <button id="maps-audit-dryrun-btn" class="btn btn-small" type="button">Dry-Run Post-Flash Reset</button>
+                <span id="maps-audit-badge" class="muted" role="status" aria-live="polite">Append-only JSONL ledger (dry-run sends zero bus writes).</span>
+              </div>
+              <div id="maps-audit-details" class="maps-fingerprint-details" hidden></div>
             </div>
           </div>
         </div>
