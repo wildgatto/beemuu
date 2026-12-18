@@ -285,6 +285,27 @@
     };
   }
 
+  function formatSafetyReport(rep) {
+    if (!rep) {
+      return { ok: false, badge: "No safety report returned.", lines: [], blockers: [] };
+    }
+    const checks = Array.isArray(rep.checks) ? rep.checks : [];
+    const passed = checks.filter((c) => c.passed).length;
+    const ok = Boolean(rep.ready_to_flash);
+    const badge = ok
+      ? `Flash Interlocks Passed (${passed}/${checks.length})`
+      : `Flash Blocked (${passed}/${checks.length} passed)`;
+    const lines = checks.map((c) => `${c.passed ? "✓" : "✗"} ${c.label}: ${c.detail}`);
+    const blockers = Array.isArray(rep.blockers) ? rep.blockers.slice() : [];
+    return {
+      ok,
+      badge,
+      lines,
+      blockers,
+      confirmationPhrase: rep.expected_confirmation_phrase || null,
+    };
+  }
+
   function formatNumber(val, decimals) {
     if (!Number.isFinite(val)) return String(val);
     const d = Math.max(0, Math.min(6, Number.isFinite(decimals) ? decimals : 2));
@@ -1000,6 +1021,51 @@
       }
     });
 
+    $id("maps-safety-btn")?.addEventListener("click", async () => {
+      const badgeEl = $id("maps-safety-badge");
+      const detailsEl = $id("maps-safety-details");
+      const btn = $id("maps-safety-btn");
+      if (!tauriInvoke) {
+        if (badgeEl) badgeEl.textContent = "Pre-flash safety check requires the BeeEmUu desktop runtime.";
+        return;
+      }
+      if (btn) btn.disabled = true;
+      if (badgeEl) {
+        badgeEl.className = "muted";
+        badgeEl.textContent = "Evaluating pre-flash interlocks (read-only)…";
+      }
+      try {
+        const rep = await tauriInvoke("pre_flash_safety_check", {
+          target: 0x12,
+          expectedVariant: "ms450",
+          confirmationPhrase: null,
+        });
+        const fmt = formatSafetyReport(rep);
+        if (badgeEl) {
+          badgeEl.className = fmt.ok ? "maps-badge-ok" : "maps-badge-warn";
+          badgeEl.textContent = fmt.badge;
+        }
+        if (detailsEl) {
+          detailsEl.innerHTML = "";
+          for (const line of fmt.lines) {
+            const p = document.createElement("p");
+            p.className = line.startsWith("✓") ? "maps-fp-line maps-badge-ok" : "maps-fp-line maps-badge-warn";
+            p.textContent = line;
+            detailsEl.appendChild(p);
+          }
+          detailsEl.hidden = false;
+        }
+      } catch (err) {
+        if (badgeEl) {
+          badgeEl.className = "maps-badge-warn";
+          badgeEl.textContent = `Safety check error: ${err}`;
+        }
+        if (detailsEl) detailsEl.hidden = true;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
     $id("maps-vault-refresh")?.addEventListener("click", refreshVault);
     refreshVault();
 
@@ -1014,6 +1080,7 @@
     DUMP_PRESETS,
     formatPreflightSummary,
     formatDmeFingerprint,
+    formatSafetyReport,
     renderSurface3D,
     initMapsUi,
   };

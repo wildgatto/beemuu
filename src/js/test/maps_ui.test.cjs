@@ -117,3 +117,28 @@ test("index.html wires DME fingerprinting controls inside view-maps", () => {
   assert.match(html, /id="maps-fingerprint-badge"/);
   assert.match(html, /id="maps-fingerprint-details"/);
 });
+
+test("formatSafetyReport renders pass/fail interlock checklist and blockers", () => {
+  const blocked = mapsUi.formatSafetyReport({
+    ready_to_flash: false,
+    expected_confirmation_phrase: "FLASH-0X12-STOCK_Z4_001",
+    checks: [
+      { id: "link_stability", label: "Stable K-Line link", passed: true, detail: "3/3 probes ok" },
+      { id: "battery_voltage", label: "Battery voltage >= 12.5 V", passed: false, detail: "11.90 V too low" },
+    ],
+    blockers: ["Battery voltage >= 12.5 V: 11.90 V too low"],
+  });
+  assert.equal(blocked.ok, false);
+  assert.match(blocked.badge, /Flash Blocked \(1\/2 passed\)/);
+  assert.equal(blocked.lines.length, 2);
+  assert.match(blocked.lines[0], /^✓/);
+  assert.match(blocked.lines[1], /^✗/);
+  assert.equal(blocked.confirmationPhrase, "FLASH-0X12-STOCK_Z4_001");
+});
+
+test("index.html wires pre-flash safety check controls inside view-maps", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(html, /id="maps-safety-btn"/);
+  assert.match(html, /id="maps-safety-badge"/);
+  assert.match(html, /id="maps-safety-details"/);
+});

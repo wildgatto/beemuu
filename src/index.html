@@ -148,6 +148,11 @@
               </div>
               <p id="maps-vault-status" class="muted" role="status" aria-live="polite">Backups are stored read-only with SHA-256 manifests under ~/beeemuu-exports/flash-vault.</p>
               <div id="maps-vault-list" class="maps-vault-list"></div>
+              <div class="maps-fingerprint-row">
+                <button id="maps-safety-btn" class="btn btn-small" type="button">Run Pre-Flash Safety Check</button>
+                <span id="maps-safety-badge" class="muted" role="status" aria-live="polite">Verify link, voltage (&gt;= 12.5 V), engine off, DME variant &amp; stock backup.</span>
+              </div>
+              <div id="maps-safety-details" class="maps-fingerprint-details" hidden></div>
             </div>
           </div>
         </div>

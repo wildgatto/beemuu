@@ -112,6 +112,33 @@ pub async fn verify_flash_backup(id: String) -> Result<protocol::backup::BackupV
     protocol::backup::verify_backup(&vault, &id)
 }
 
+/// Strictly read-only pre-flash safety interlock check (link stability,
+/// voltage >= 12.5 V, RPM == 0, DME variant, verified stock backup, and
+/// two-step confirmation phrase).
+#[tauri::command]
+pub async fn pre_flash_safety_check(
+    state: tauri::State<'_, AppState>,
+    target: Option<u8>,
+    expected_variant: Option<String>,
+    confirmation_phrase: Option<String>,
+) -> Result<protocol::safety::PreFlashSafetyReport, String> {
+    let addr = target.unwrap_or(0x12);
+    let vault = protocol::backup::default_vault_dir()?;
+    let mut policy = protocol::safety::FlashSafetyPolicy::default();
+    if let Some(hint) = protocol::safety::parse_variant_hint(expected_variant.as_deref()) {
+        policy.expected_variant = Some(hint);
+    }
+    with_transport(&state, |t| {
+        Ok(protocol::safety::evaluate_pre_flash_safety(
+            t,
+            addr,
+            &vault,
+            &policy,
+            confirmation_phrase.as_deref(),
+        ))
+    })
+}
+
 #[tauri::command]
 pub async fn connect(
     state: tauri::State<'_, AppState>,

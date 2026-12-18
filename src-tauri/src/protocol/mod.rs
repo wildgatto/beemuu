@@ -3,6 +3,7 @@
 
 pub mod backup;
 pub mod fingerprint;
+pub mod safety;
 pub mod security;
 
 use crate::transport::{Transport, TransportError};

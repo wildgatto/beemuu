@@ -34,13 +34,16 @@ Items tagged **`[offline-ready]`** can be implemented and unit-tested without co
 - [x] **2D/3D Table & Scalar Editor** `[offline-ready]` — `Calibration Maps` tab (`#view-maps`, `src/js/maps_ui.js`) with 2D heatmap grid, pure-Canvas 3D isometric surface view, scalar/flag editors, and built-in `Load MS45 Demo`.
 - [x] **Tune Diff & Version Manager** `[offline-ready]` — Side-by-side Tune Diff vs. Stock, one-click Revert All, and Export Tuned `.bin`.
 
+### Milestone 6 (Completed Portions): Pre-Flash Safety Interlocks
+- [x] **Pre-Flash Safety Interlocks** `[offline-ready]` — Hard-gated read-only evaluator in `src-tauri/src/protocol/safety.rs` (`pre_flash_safety_check` Tauri command + `Calibration Maps` UI checklist): verifies K-Line link stability (3 consecutive probes), battery voltage >= 12.5 V, engine off (`RPM == 0`), DME variant match (`MS45.0` vs `MS45.1`), re-hashed immutable read-only stock backup on disk, and two-step confirmation phrase.
+
 ### Milestone 7 (Completed Portions): UI Themes & Multi-Distro Build Matrix
 - [x] **UI Themes & High-Contrast Linux/WebKitGTK Readability** `[offline-ready]` — Fixed WebKitGTK `<select>` contrast and added 4 persisted themes (`Light`, `Dark`, `High Contrast`, `BMW Amber`).
 - [x] **Multi-Distro Build Matrix** `[offline-ready]` — Unified `scripts/build-packages.sh` (native host `.deb`, `.rpm`, `.AppImage` + rootless Podman `runc` Arch/CachyOS `.pkg.tar.zst` via `Dockerfile.arch-pkg`/`PKGBUILD.arch`, plus optional `--fedora-container` via `scripts/build-fedora-rpm.sh`).
 
 ---
 
-## Remaining Backlog (7 Items)
+## Remaining Backlog (6 Items)
 
 ### Milestone 4: Native High-Speed MS45 Datalogging
 - [ ] **Native MS45 KWP/DS2 RAM Logging** — Move beyond OBD-II Mode 01 PIDs to MS45-native telemetry: per-cylinder knock retard, VANOS intake/exhaust target vs. actual angle, DISA valve state, lambda integrator / O2 voltage (or wideband AFR on MS45.1), injector pulse width/duty cycle, and pedal vs. throttle blade angle.
@@ -49,7 +52,6 @@ Items tagged **`[offline-ready]`** can be implemented and unit-tested without co
 > **Hardware prerequisite:** Before testing live writes on the car, acquire a spare used MS45.0 DME and a 12 V bench harness to validate flashing and recovery risk-free on a desk.
 
 - [ ] **MS45 Checksum & RSA Signature Engine** `[offline-ready]` — Recalculate MS45 program/calibration checksums and apply the MS45 RSA signature patch/bypass, unit-tested against known-good reference binaries.
-- [ ] **Pre-Flash Safety Interlocks** `[offline-ready]` — Hard-gate all writes behind: verified stock backup on disk, battery voltage >= 12.5 V (`check_flash_voltage`), engine off (`RPM == 0`), stable K-Line link, and an explicit two-step confirmation dialog.
 - [ ] **128 KB Partial Flash & Full/Recovery Flash** — Fast calibration-only flashing via KWP `0x34`/`0x36`/`0x37` + `0x11` ECU reset, plus full-flash recovery mode (also supporting MS45.0 -> MS45.1 wideband conversion).
 - [ ] **Post-Flash Adaptation Reset & Audit Log** `[offline-ready]` — Automatically clear DME fuel/throttle/VANOS adaptations and DTCs after a flash, and log every write (timestamp, SHA-256, ZB, battery voltage) to a persistent audit trail.
 

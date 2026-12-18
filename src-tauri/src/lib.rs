@@ -84,6 +84,7 @@ pub fn run() {
             commands::dump_ecu_memory,
             commands::list_flash_backups,
             commands::verify_flash_backup,
+            commands::pre_flash_safety_check,
             commands::connect,
             commands::disconnect,
             commands::discover_enet_targets,
