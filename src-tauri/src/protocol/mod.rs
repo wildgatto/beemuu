@@ -4,6 +4,7 @@
 pub mod audit;
 pub mod backup;
 pub mod fingerprint;
+pub mod ms45_sim;
 pub mod safety;
 pub mod security;
 
