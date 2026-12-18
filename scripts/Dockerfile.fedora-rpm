@@ -1,6 +1,6 @@
 # Fedora native builder image for BeeEmUu Tauri 2 RPM packages.
 # Prevents Ubuntu-to-Fedora glibc / webkit2gtk shared-library drift.
-ARG FEDORA_VERSION=41
+ARG FEDORA_VERSION=45
 FROM registry.fedoraproject.org/fedora:${FEDORA_VERSION}
 
 RUN dnf install -y \

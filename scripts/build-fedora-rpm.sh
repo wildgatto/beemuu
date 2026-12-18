@@ -3,12 +3,12 @@
 # using Podman or Docker. Outputs the finished .rpm into dist/fedora/.
 #
 # Usage:
-#   ./scripts/build-fedora-rpm.sh [--fedora 41] [--rebuild-image] [--skip-tests]
+#   ./scripts/build-fedora-rpm.sh [--fedora 45] [--rebuild-image] [--skip-tests]
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-FEDORA_VERSION="${FEDORA_VERSION:-41}"
+FEDORA_VERSION="${FEDORA_VERSION:-45}"
 REBUILD_IMAGE=0
 SKIP_TESTS=0
 
