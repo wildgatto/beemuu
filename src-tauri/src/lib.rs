@@ -87,6 +87,8 @@ pub fn run() {
             commands::pre_flash_safety_check,
             commands::list_flash_audit_log,
             commands::run_post_flash_reset,
+            commands::verify_bin_checksums,
+            commands::recalculate_bin_checksums,
             commands::connect,
             commands::disconnect,
             commands::discover_enet_targets,

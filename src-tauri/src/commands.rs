@@ -184,6 +184,54 @@ pub async fn run_post_flash_reset(
     })
 }
 
+/// Read-only verification of MS45 binary checksum zones and signature slots.
+/// Uses the built-in offline demo layout when `layout_json` is omitted.
+#[tauri::command]
+pub async fn verify_bin_checksums(
+    bin_path: String,
+    layout_json: Option<String>,
+) -> Result<protocol::checksum::ChecksumReport, String> {
+    let layout = match layout_json {
+        Some(raw) if !raw.trim().is_empty() => protocol::checksum::ChecksumLayout::from_json(&raw)?,
+        _ => protocol::checksum::ms45_demo_partial_128k_layout(),
+    };
+    let bytes = std::fs::read(&bin_path)
+        .map_err(|e| format!("Failed to read binary '{bin_path}': {e}"))?;
+    protocol::checksum::verify_layout(&bytes, &layout)
+}
+
+/// Non-destructively recalculate checksums for `input_path` using an explicit
+/// `layout_json` and write the updated binary to a separate `output_path`.
+#[tauri::command]
+pub async fn recalculate_bin_checksums(
+    input_path: String,
+    output_path: String,
+    layout_json: String,
+) -> Result<protocol::checksum::RecalcFileResult, String> {
+    if input_path.trim() == output_path.trim() {
+        return Err(
+            "Refusing to overwrite input binary in-place; specify a separate output_path."
+                .to_string(),
+        );
+    }
+    let layout = protocol::checksum::ChecksumLayout::from_json(&layout_json)?;
+    let mut bytes = std::fs::read(&input_path)
+        .map_err(|e| format!("Failed to read input binary '{input_path}': {e}"))?;
+    let pre_sha256 = protocol::backup::sha256_hex(&bytes);
+    let (zones_updated, report) = protocol::checksum::recalculate_layout(&mut bytes, &layout)?;
+    let post_sha256 = report.binary_sha256.clone();
+    std::fs::write(&output_path, &bytes)
+        .map_err(|e| format!("Failed to write recalculated binary '{output_path}': {e}"))?;
+    Ok(protocol::checksum::RecalcFileResult {
+        input_path,
+        output_path,
+        pre_sha256,
+        post_sha256,
+        zones_updated,
+        report,
+    })
+}
+
 #[tauri::command]
 pub async fn connect(
     state: tauri::State<'_, AppState>,
