@@ -60,7 +60,7 @@ This fork (`wildgatto/beemuu`, branch `feat/e85-m54-ms45`) extends BeeEmUu with 
 - **Themes, Offline Simulator & Multi-Distro Linux Packaging**:
   - 4 persisted UI themes (`Light`, `Dark`, `High Contrast`, `BMW Amber`), stateful 2005 Z4 MS45.0 virtual DME (`protocol/ms45_sim.rs`), and unified packaging via `scripts/build-packages.sh` (`.deb`, `.rpm`, `.AppImage`, and rootless Podman Arch/CachyOS `.pkg.tar.zst`).
 
-> **Zero-Brick Safety Posture:** Every command wired into the desktop UI is strictly **read-only** (`preflight`, live OBD-II/RAM polling, DME fingerprinting, KWP `0x23` backup dumps, checksum verification, and dry-run audit checks). No flash-erase or live write controls are exposed in the UI until Milestone 6 flashing and recovery are validated on a spare bench MS45.0 DME. See [`docs/e85-ms45-roadmap.md`](docs/e85-ms45-roadmap.md) for the full milestone status and hardware-gated validation plan.
+> **Zero-Brick Safety Posture:** Every command wired into the desktop UI is strictly **read-only** (`preflight`, live OBD-II/RAM polling, DME fingerprinting, KWP `0x23` backup dumps, checksum verification, and dry-run audit checks). No flash-erase or live write controls are exposed in the UI until Milestone 6 flashing and recovery are validated on a spare bench MS45.0 DME. See [`docs/e85-ms45-usage-guide.md`](docs/e85-ms45-usage-guide.md) for step-by-step usage instructions (offline demo, K+DCAN setup, read-only Z4 workflows, and troubleshooting) and [`docs/e85-ms45-roadmap.md`](docs/e85-ms45-roadmap.md) for milestone status and bench DME prerequisites.
 
 ### Where the hosted app lives
 
