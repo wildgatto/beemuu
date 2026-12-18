@@ -228,3 +228,116 @@ source = "community"
 ["5UXKT0"]
 options = ["B58 3.0", "G05 X5 40i", "2019"]
 source = "community"
+
+# --- Classic / Enthusiast BMW Expansion Pack (E36, Z3, E39, E46, E53, E83, E85/E86 Z4 M & LCI) ---
+["WBAEV3"]
+options = ["M54 2.5 (MS43)", "E46 325i", "2001-2005"]
+source = "community"
+
+["WBAEV5"]
+options = ["M54 3.0 (MS43)", "E46 330i", "2001-2005"]
+source = "community"
+
+["WBABN3"]
+options = ["M54 2.5 (MS43)", "E46 325Ci", "2001-2003"]
+source = "community"
+
+["WBABN5"]
+options = ["M54 3.0 (MS43)", "E46 330Ci", "2001-2003"]
+source = "community"
+
+["WBABD3"]
+options = ["M54 2.5 (MS43/MS45)", "E46 325Ci", "2004-2006"]
+source = "community"
+
+["WBABD5"]
+options = ["M54 3.0 (MS43/MS45)", "E46 330Ci", "2004-2006"]
+source = "community"
+
+["WBAET3"]
+options = ["M54 2.5 (MS43)", "E46 325i", "2002-2005"]
+source = "community"
+
+["WBAET5"]
+options = ["M54 3.0 (MS43)", "E46 330i", "2002-2005"]
+source = "community"
+
+["WBADT4"]
+options = ["M54 2.5 (MS43)", "E39 525i", "2001-2003"]
+source = "community"
+
+["WBADT6"]
+options = ["M54 3.0 (MS43)", "E39 530i", "2001-2003"]
+source = "community"
+
+["WBADM6"]
+options = ["M52TU 2.8 (MS42)", "E39 528i", "1999-2000"]
+source = "community"
+
+["5UXFA1"]
+options = ["M54 3.0 (MS43)", "E53 X5 3.0i", "2001-2006"]
+source = "community"
+
+["WBXPA7"]
+options = ["M54 2.5 (MS45)", "E83 X3 2.5i", "2004-2005"]
+source = "community"
+
+["WBXPA9"]
+options = ["M54 3.0 (MS45)", "E83 X3 3.0i", "2004-2006"]
+source = "community"
+
+["WBSBL9"]
+options = ["S54 3.2 (MSS54)", "E46 M3 Coupe", "2001-2006"]
+source = "community"
+
+["WBSBR9"]
+options = ["S54 3.2 (MSS54)", "E46 M3 Convertible", "2001-2006"]
+source = "community"
+
+["4USBT9"]
+options = ["S54 3.2 (MSS54HP)", "E85 Z4 M Roadster", "2006-2008"]
+source = "community"
+
+["4USDU9"]
+options = ["S54 3.2 (MSS54HP)", "E86 Z4 M Coupe", "2006-2008"]
+source = "community"
+
+["WBACD3"]
+options = ["M52 2.8 (MS41)", "E36 328i Sedan", "1996-1998"]
+source = "community"
+
+["WBABG1"]
+options = ["M52 2.8 (MS41)", "E36 328is Coupe", "1996-1999"]
+source = "community"
+
+["WBSBG9"]
+options = ["S52 3.2 (MS41.2)", "E36 M3 (US)", "1996-1999"]
+source = "community"
+
+["4USCH3"]
+options = ["M52 2.8 (MS41/MS42)", "E36/7 Z3 2.8", "1997-2000"]
+source = "community"
+
+["4USCN3"]
+options = ["M54 2.5 (MS43)", "E36/7 Z3 2.5i", "2001-2002"]
+source = "community"
+
+["4USCN5"]
+options = ["M54 3.0 (MS43)", "E36/7 Z3 3.0i", "2001-2002"]
+source = "community"
+
+["4USCK9"]
+options = ["S52 3.2 (MS41.2)", "E36/7 Z3 M Roadster", "1998-2000"]
+source = "community"
+
+["4USBU3"]
+options = ["N52 3.0 (MSV70)", "E85 Z4 3.0i LCI", "2006-2008"]
+source = "community"
+
+["4USBU5"]
+options = ["N52 3.0 (MSV70)", "E85 Z4 3.0si LCI", "2006-2008"]
+source = "community"
+
+["4USDU5"]
+options = ["N52 3.0 (MSV70)", "E86 Z4 3.0si Coupe", "2006-2008"]
+source = "community"

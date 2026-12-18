@@ -1,0 +1,122 @@
+# ZF 6HP19 / 6HP21 (GA6HP19Z / GS19) 6-Speed Automatic — EGS (0x18)
+# E90/E92/E93, E60/E61, E82/E88, E85/E86 Z4 LCI (N52/N54/N55).
+#
+# ATF fill-level verification window for ZF 6HP is 30–50 °C (86–122 °F) idling in Park.
+# EGS 0x18 local-ID channels below are scaffolding marked [unverified] until confirmed
+# against a live GS19 EGS via Parameter Explorer.
+
+[[profile]]
+id = "zf_6hp19_egs"
+label = "ZF 6HP19 / 6HP21 Automatic (EGS 0x18 — E9x / E60 / E85 LCI) [community]"
+
+  [[profile.param]]
+  id = "rpm"
+  label = "Engine speed (DME)"
+  unit = "rpm"
+  target = 0x12
+  query = "obd:0C"
+  decode = "u16_quarter"
+  min = 0.0
+  max = 7500.0
+
+  [[profile.param]]
+  id = "coolant"
+  label = "Coolant temp (DME)"
+  unit = "°C"
+  target = 0x12
+  query = "obd:05"
+  decode = "temp_u8"
+  min = -40.0
+  max = 150.0
+
+  [[profile.param]]
+  id = "load"
+  label = "Engine load (DME)"
+  unit = "%"
+  target = 0x12
+  query = "obd:04"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "throttle"
+  label = "Throttle position (DME)"
+  unit = "%"
+  target = 0x12
+  query = "obd:11"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "speed"
+  label = "Vehicle speed"
+  unit = "km/h"
+  target = 0x12
+  query = "obd:0D"
+  decode = "u8"
+  min = 0.0
+  max = 300.0
+
+  [[profile.param]]
+  id = "volt"
+  label = "Module voltage"
+  unit = "V"
+  target = 0x12
+  query = "obd:42"
+  decode = "u16_milli"
+  min = 8.0
+  max = 16.0
+
+  [[profile.param]]
+  id = "egs6_atf_temp"
+  label = "ATF oil temp (6HP) [unverified]"
+  unit = "°C"
+  target = 0x18
+  query = "local:01"
+  decode = "temp_u8"
+  min = -40.0
+  max = 150.0
+
+  [[profile.param]]
+  id = "egs6_gear"
+  label = "Engaged gear (6HP) [unverified]"
+  unit = ""
+  target = 0x18
+  query = "local:02"
+  decode = "u8_enum"
+  enum = { "0" = "P/N", "1" = "1st", "2" = "2nd", "3" = "3rd", "4" = "4th", "5" = "5th", "6" = "6th", "7" = "Reverse", "15" = "Fail-Safe" }
+  min = 0.0
+  max = 15.0
+
+  [[profile.param]]
+  id = "egs6_turbine_rpm"
+  label = "Turbine input speed (6HP) [unverified]"
+  unit = "rpm"
+  target = 0x18
+  query = "local:03"
+  decode = "u16"
+  min = 0.0
+  max = 7500.0
+
+  [[profile.param]]
+  id = "egs6_output_rpm"
+  label = "Output shaft speed (6HP) [unverified]"
+  unit = "rpm"
+  target = 0x18
+  query = "local:04"
+  decode = "u16"
+  min = 0.0
+  max = 7500.0
+
+  [[profile.param]]
+  id = "egs6_tcc_state"
+  label = "Torque converter lock-up (6HP) [unverified]"
+  unit = ""
+  target = 0x18
+  query = "local:05"
+  decode = "u8_enum"
+  enum = { "0" = "Open", "1" = "Regulating", "2" = "Locked" }
+  min = 0.0
+  max = 2.0

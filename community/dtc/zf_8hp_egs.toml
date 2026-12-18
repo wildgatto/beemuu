@@ -1,0 +1,25 @@
+# ZF 8HP45 / 8HP50 / 8HP70 Automatic Transmission — EGS (0x18) DTC Pack
+# Curated from public BMW F/G-Series 8HP diagnostic references.
+
+[dtc]
+# --- Ratio & Clutch Monitoring ---
+"420311" = "EGS 8HP: Gear ratio monitoring, clutch A implausible"
+"420321" = "EGS 8HP: Gear ratio monitoring, clutch B implausible"
+"420331" = "EGS 8HP: Gear ratio monitoring, clutch C implausible"
+"420341" = "EGS 8HP: Gear ratio monitoring, clutch D implausible"
+"420351" = "EGS 8HP: Gear ratio monitoring, clutch E implausible"
+"420361" = "EGS 8HP: Gear ratio monitoring, gearshift transition slip"
+
+# --- Torque Converter, Thermal & Solenoids ---
+"420641" = "EGS 8HP: Torque converter lock-up clutch excessive slip or stuck open"
+"4209A4" = "EGS 8HP: Transmission fluid temperature (ATF) over-temperature warning"
+"4209B2" = "EGS 8HP: Transmission fluid temperature sensor signal implausible"
+"421264" = "EGS 8HP: Mechatronic pressure-regulator solenoid (EDS) electrical fault"
+"421342" = "EGS 8HP: Hydraulic impulse oil storage (HIS) solenoid / start-stop accumulator fault"
+
+# --- Selector, Speed Sensors & Bus ---
+"420106" = "EGS 8HP: Shift-by-wire selector lever (GWS) plausibility fault"
+"420521" = "EGS 8HP: Turbine / input speed sensor signal implausible"
+"420531" = "EGS 8HP: Output speed sensor signal implausible"
+"CF2101" = "EGS 8HP: FlexRay / PT-CAN timeout from DME (engine torque / RPM)"
+"CD9304" = "EGS 8HP: PT-CAN / FlexRay communication fault with DSC"

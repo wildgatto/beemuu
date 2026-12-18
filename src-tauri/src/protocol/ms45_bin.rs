@@ -174,6 +174,105 @@ fn extract_siemens_5wk(ascii: &str) -> Option<String> {
     }
 }
 
+
+fn detect_classic_bmw_ecu(
+    len: usize,
+    ascii: &str,
+) -> Option<(String, String, Option<String>, Option<usize>)> {
+    // Siemens MS43 (E46 / E39 / E53 / E83 M54): 512 KB full or 64 KB partial
+    const MS43_OSIDS: &[&str] = &["MS430069", "MS430056", "MS430037", "MS430066", "MS430064"];
+    for &osid in MS43_OSIDS {
+        if ascii.contains(osid) {
+            let (lbl, off) = match len {
+                524_288 => ("MS43 Full Flash (512 KB)".to_string(), Some(0x7_0000)),
+                65_536 => ("MS43 Partial Calibration (64 KB)".to_string(), Some(0)),
+                _ => (format!("MS43 Binary ({} KB)", len / 1024), None),
+            };
+            return Some(("MS43".to_string(), lbl, Some(osid.to_string()), off));
+        }
+    }
+    if ascii.contains("MS43") || ascii.contains("5WK900") {
+        let (lbl, off) = match len {
+            524_288 => ("MS43 Full Flash (512 KB)".to_string(), Some(0x7_0000)),
+            65_536 => ("MS43 Partial Calibration (64 KB)".to_string(), Some(0)),
+            _ => (format!("MS43 Binary ({} KB)", len / 1024), None),
+        };
+        return Some(("MS43".to_string(), lbl, None, off));
+    }
+
+    // Siemens MSS54 / MSS54HP (E46 M3 / Z4 M S54): 512 KB full or 64 KB partial
+    if ascii.contains("MSS54HP") || ascii.contains("MSS54") || ascii.contains("21132300") || ascii.contains("21132500") {
+        let variant = if ascii.contains("MSS54HP") || ascii.contains("21132500") {
+            "MSS54HP"
+        } else {
+            "MSS54"
+        };
+        let osid = if ascii.contains("21132500") {
+            Some("21132500".to_string())
+        } else if ascii.contains("21132300") {
+            Some("21132300".to_string())
+        } else {
+            None
+        };
+        let (lbl, off) = match len {
+            524_288 => (format!("{variant} Full Flash (512 KB)"), Some(0)),
+            65_536 => (format!("{variant} Partial Calibration (64 KB)"), Some(0)),
+            _ => (format!("{variant} Binary ({} KB)", len / 1024), None),
+        };
+        return Some((variant.to_string(), lbl, osid, off));
+    }
+
+    // Siemens MS42 (E46 / E39 / Z3 M52TU): 512 KB full or 32 KB partial
+    const MS42_OSIDS: &[&str] = &["0110C6", "0110AD", "0110CA"];
+    if ascii.contains("MS42") || MS42_OSIDS.iter().any(|o| ascii.contains(o)) || ascii.contains("5WK9037") {
+        let osid = MS42_OSIDS.iter().find(|&&o| ascii.contains(o)).map(|s| (*s).to_string());
+        let (lbl, off) = match len {
+            524_288 => ("MS42 Full Flash (512 KB)".to_string(), Some(0)),
+            32_768 => ("MS42 Partial Calibration (32 KB)".to_string(), Some(0)),
+            _ => (format!("MS42 Binary ({} KB)", len / 1024), None),
+        };
+        return Some(("MS42".to_string(), lbl, osid, off));
+    }
+
+    // Siemens MS41 (E36 / Z3 / E39 M52/S52): 256 KB full or 24 KB partial
+    const MS41_IDS: &[&str] = &["1429861", "1430844", "1432401"];
+    if ascii.contains("MS41") || MS41_IDS.iter().any(|o| ascii.contains(o)) || ascii.contains("5WK903") {
+        let osid = MS41_IDS.iter().find(|&&o| ascii.contains(o)).map(|s| (*s).to_string());
+        let (lbl, off) = match len {
+            262_144 => ("MS41 Full Flash (256 KB)".to_string(), Some(0x1_4000)),
+            24_576 => ("MS41 Partial Calibration (24 KB)".to_string(), Some(0)),
+            _ => (format!("MS41 Binary ({} KB)", len / 1024), None),
+        };
+        return Some(("MS41".to_string(), lbl, osid, off));
+    }
+
+    // Siemens MSD80 / MSD81 (E9x / E82 / E60 N54): 2048 KB full
+    const MSD8X_OSIDS: &[&str] = &["I8A0S", "IJE0S", "INA0S", "IKM0S", "I8AOS"];
+    if ascii.contains("MSD81") || ascii.contains("MSD80") || MSD8X_OSIDS.iter().any(|o| ascii.contains(o)) {
+        let variant = if ascii.contains("MSD81") { "MSD81" } else { "MSD80" };
+        let osid = MSD8X_OSIDS.iter().find(|&&o| ascii.contains(o)).map(|s| (*s).to_string());
+        let lbl = if len == 2_097_152 {
+            format!("{variant} Full Flash (2048 KB)")
+        } else {
+            format!("{variant} Binary ({} KB)", len / 1024)
+        };
+        return Some((variant.to_string(), lbl, osid, Some(0)));
+    }
+
+    // Siemens MSV70 / MSV80 (E9x / E85 LCI / E60 N52): 2048 KB full
+    if ascii.contains("MSV80") || ascii.contains("MSV70") || ascii.contains("5WK98") {
+        let variant = if ascii.contains("MSV80") { "MSV80" } else { "MSV70" };
+        let lbl = if len == 2_097_152 {
+            format!("{variant} Full Flash (2048 KB)")
+        } else {
+            format!("{variant} Binary ({} KB)", len / 1024)
+        };
+        return Some((variant.to_string(), lbl, None, Some(0)));
+    }
+
+    None
+}
+
 /// Inspect an MS45 binary buffer without modifying it.
 pub fn inspect_ms45_binary(bytes: &[u8]) -> Ms45BinInfo {
     let format = Ms45BinFormat::from_size(bytes.len());
@@ -198,6 +297,24 @@ pub fn inspect_ms45_binary(bytes: &[u8]) -> Ms45BinInfo {
         "Unknown".to_string()
     };
 
+    let mut format_label = format.label().to_string();
+    let mut final_variant = variant;
+    let mut final_osid = osid;
+    let mut cal_base_offset = format.cal_base_offset();
+    let mut classic_matched = false;
+
+    if final_variant == "Unknown" {
+        if let Some((c_var, c_lbl, c_osid, c_off)) = detect_classic_bmw_ecu(bytes.len(), &ascii) {
+            final_variant = c_var;
+            format_label = c_lbl;
+            if final_osid.is_none() {
+                final_osid = c_osid;
+            }
+            cal_base_offset = c_off;
+            classic_matched = true;
+        }
+    }
+
     let mut warnings = Vec::new();
     if was_byte_swapped {
         warnings.push(
@@ -205,13 +322,13 @@ pub fn inspect_ms45_binary(bytes: &[u8]) -> Ms45BinInfo {
                 .to_string(),
         );
     }
-    if format == Ms45BinFormat::Unknown {
+    if format == Ms45BinFormat::Unknown && !classic_matched {
         warnings.push(format!(
-            "Unexpected binary size ({} B); expected 1048576 B (full), 131072 B (128 KB), or 118784 B (116 KB MS4X).",
+            "Unexpected binary size ({} B); expected MS45 (1024/128/116 KB) or classic BMW DME (MS41/MS42/MS43/MSS54/MSV70/MSD80).",
             bytes.len()
         ));
     }
-    if variant == "MS45.1" {
+    if final_variant == "MS45.1" {
         warnings.push(
             "MS45.1 (wideband O2) binary detected — do not flash onto an MS45.0 narrowband Z4 DME."
                 .to_string(),
@@ -221,12 +338,12 @@ pub fn inspect_ms45_binary(bytes: &[u8]) -> Ms45BinInfo {
     Ms45BinInfo {
         size_bytes: bytes.len(),
         format,
-        format_label: format.label().to_string(),
+        format_label,
         was_byte_swapped,
-        variant,
-        osid,
+        variant: final_variant,
+        osid: final_osid,
         siemens_id,
-        cal_base_offset: format.cal_base_offset(),
+        cal_base_offset,
         sha256: sha256_hex(bytes),
         warnings,
     }
@@ -389,5 +506,38 @@ mod tests {
         assert!(extract_partial_128k(&[0u8; 64]).is_err());
         assert!(splice_partial_into_full(&[0u8; 64], &[0u8; PARTIAL_116K_SIZE]).is_err());
         assert!(splice_partial_into_full(&[0u8; FULL_FLASH_SIZE], &[0u8; 64]).is_err());
+    }
+
+    #[test]
+    fn detects_classic_and_enthusiast_bmw_dme_binaries() {
+        let mut ms43 = vec![0xFFu8; 524_288];
+        ms43[0x100..0x117].copy_from_slice(b"SIEMENS MS430069 5WK900");
+        let i43 = inspect_ms45_binary(&ms43);
+        assert_eq!(i43.variant, "MS43");
+        assert_eq!(i43.osid.as_deref(), Some("MS430069"));
+        assert_eq!(i43.format_label, "MS43 Full Flash (512 KB)");
+        assert_eq!(i43.cal_base_offset, Some(0x7_0000));
+        assert!(i43.warnings.is_empty());
+
+        let mut mss54 = vec![0xFFu8; 65_536];
+        mss54[0x40..0x57].copy_from_slice(b"SIEMENS MSS54HP 2113250");
+        let i54 = inspect_ms45_binary(&mss54);
+        assert_eq!(i54.variant, "MSS54HP");
+        assert!(i54.format_label.contains("64 KB"));
+        assert!(i54.warnings.is_empty());
+
+        let mut ms41 = vec![0xFFu8; 262_144];
+        ms41[0x80..0x94].copy_from_slice(b"SIEMENS MS41 1429861");
+        let i41 = inspect_ms45_binary(&ms41);
+        assert_eq!(i41.variant, "MS41");
+        assert_eq!(i41.osid.as_deref(), Some("1429861"));
+        assert!(i41.warnings.is_empty());
+
+        let mut msd80 = vec![0xFFu8; 2_097_152];
+        msd80[0x200..0x212].copy_from_slice(b"SIEMENS MSD80 I8A0");
+        let i80 = inspect_ms45_binary(&msd80);
+        assert_eq!(i80.variant, "MSD80");
+        assert!(i80.format_label.contains("2048 KB"));
+        assert!(i80.warnings.is_empty());
     }
 }

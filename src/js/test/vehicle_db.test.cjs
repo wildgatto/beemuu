@@ -33,3 +33,26 @@ test("e85 z4 m54 prefixes", ()=>{
   assert.deepEqual(lookupVin("WBABT31040LR12345", e85), ["M54 2.5", "E85 Z4 2.5i (EU)", "2003-2005"]);
   assert.deepEqual(lookupVin("WBABT51040LR12345", e85), ["M54 3.0", "E85 Z4 3.0i (EU)", "2003-2005"]);
 });
+
+test("classic/enthusiast BMW expansion pack VINs and profiles are present", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const root = path.resolve(__dirname, "../../..");
+  const vdb = fs.readFileSync(path.join(root, "community/vehicle_db.toml"), "utf8");
+  for (const prefix of ["WBAEV5", "WBSBL9", "4USBT9", "WBSBG9", "4USBU5", "WBADT6"]) {
+    assert.ok(vdb.includes(`["${prefix}"]`), `Missing VIN prefix ${prefix}`);
+  }
+  for (const prof of [
+    "m54_ms43.toml",
+    "s54_mss54.toml",
+    "m52_ms41.toml",
+    "m52tu_ms42.toml",
+    "zf_6hp19_egs.toml",
+    "zf_8hp_egs.toml",
+  ]) {
+    assert.ok(fs.existsSync(path.join(root, "community/profiles", prof)), `Missing profile ${prof}`);
+  }
+  for (const dtc of ["zf_5hp19_egs.toml", "zf_6hp19_egs.toml", "zf_8hp_egs.toml"]) {
+    assert.ok(fs.existsSync(path.join(root, "community/dtc", dtc)), `Missing DTC pack ${dtc}`);
+  }
+});

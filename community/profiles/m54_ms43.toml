@@ -1,0 +1,177 @@
+# M54 — 2.5/3.0 NA inline-6 (Siemens MS43), E46 / E39 / E53 X5 / E83 X3, 2000–2006.
+# Uses K-Line (OBD pin 7/8 bridged, 10400 baud) and standard SAE J1979 Mode 01 PIDs.
+# Pairs with MS4X.net MS430056 / MS430069 TunerPro XDF & RomRaider XML definitions.
+
+[[profile]]
+id = "m54_ms43"
+label = "M54 2.5/3.0 NA I6 (MS43 — E46 / E39 / E53 / E83) [community]"
+
+  [[profile.param]]
+  id = "rpm"
+  label = "Engine speed"
+  unit = "rpm"
+  target = 0x12
+  query = "obd:0C"
+  decode = "u16_quarter"
+  min = 0.0
+  max = 7000.0
+
+  [[profile.param]]
+  id = "maf"
+  label = "Mass air flow"
+  unit = "g/s"
+  target = 0x12
+  query = "obd:10"
+  decode = "u16_div100"
+  min = 0.0
+  max = 350.0
+
+  [[profile.param]]
+  id = "load"
+  label = "Engine load"
+  unit = "%"
+  target = 0x12
+  query = "obd:04"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "throttle"
+  label = "Throttle position"
+  unit = "%"
+  target = 0x12
+  query = "obd:11"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "coolant"
+  label = "Coolant temp"
+  unit = "°C"
+  target = 0x12
+  query = "obd:05"
+  decode = "temp_u8"
+  min = -40.0
+  max = 150.0
+
+  [[profile.param]]
+  id = "iat"
+  label = "Intake air temp"
+  unit = "°C"
+  target = 0x12
+  query = "obd:0F"
+  decode = "temp_u8"
+  min = -40.0
+  max = 80.0
+
+  [[profile.param]]
+  id = "oil"
+  label = "Oil temp"
+  unit = "°C"
+  target = 0x12
+  query = "obd:5C"
+  decode = "temp_u8"
+  min = -40.0
+  max = 160.0
+
+  [[profile.param]]
+  id = "speed"
+  label = "Vehicle speed"
+  unit = "km/h"
+  target = 0x12
+  query = "obd:0D"
+  decode = "u8"
+  min = 0.0
+  max = 300.0
+
+  [[profile.param]]
+  id = "volt"
+  label = "Module voltage"
+  unit = "V"
+  target = 0x12
+  query = "obd:42"
+  decode = "u16_milli"
+  min = 8.0
+  max = 16.0
+
+  [[profile.param]]
+  id = "ambient"
+  label = "Ambient temp"
+  unit = "°C"
+  target = 0x12
+  query = "obd:46"
+  decode = "temp_u8"
+  min = -40.0
+  max = 60.0
+
+  [[profile.param]]
+  id = "evap_purge"
+  label = "Commanded EVAP purge"
+  unit = "%"
+  target = 0x12
+  query = "obd:2E"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "engine_runtime"
+  label = "Engine runtime"
+  unit = "s"
+  target = 0x12
+  query = "obd:1F"
+  decode = "u16"
+  min = 0.0
+  max = 65535.0
+
+  [[profile.param]]
+  id = "timing_adv"
+  label = "Ignition timing advance"
+  unit = "°"
+  target = 0x12
+  query = "obd:0E"
+  decode = "timing_u8"
+  min = -20.0
+  max = 60.0
+
+  [[profile.param]]
+  id = "stft_b1"
+  label = "Short-term fuel trim (Bank 1)"
+  unit = "%"
+  target = 0x12
+  query = "obd:06"
+  decode = "fuel_trim_u8"
+  min = -25.0
+  max = 25.0
+
+  [[profile.param]]
+  id = "ltft_b1"
+  label = "Long-term fuel trim (Bank 1)"
+  unit = "%"
+  target = 0x12
+  query = "obd:07"
+  decode = "fuel_trim_u8"
+  min = -25.0
+  max = 25.0
+
+  [[profile.param]]
+  id = "stft_b2"
+  label = "Short-term fuel trim (Bank 2)"
+  unit = "%"
+  target = 0x12
+  query = "obd:08"
+  decode = "fuel_trim_u8"
+  min = -25.0
+  max = 25.0
+
+  [[profile.param]]
+  id = "ltft_b2"
+  label = "Long-term fuel trim (Bank 2)"
+  unit = "%"
+  target = 0x12
+  query = "obd:09"
+  decode = "fuel_trim_u8"
+  min = -25.0
+  max = 25.0

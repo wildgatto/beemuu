@@ -1,0 +1,29 @@
+# ZF 6HP19 / 6HP21 (GS19) Automatic Transmission — EGS (0x18) DTC Pack
+# Curated from public BMW E9x/E60/E85-LCI 6HP diagnostic references.
+
+[dtc]
+# --- Ratio & Clutch Monitoring (A–E) ---
+"4F81" = "EGS 6HP: Ratio monitoring, clutch A (check mechatronic bridge seal & ATF level)"
+"4F82" = "EGS 6HP: Ratio monitoring, clutch B"
+"4F83" = "EGS 6HP: Ratio monitoring, clutch C"
+"4F84" = "EGS 6HP: Ratio monitoring, clutch D"
+"4F85" = "EGS 6HP: Ratio monitoring, clutch E (common 4-5 / 5-6 shift flare — check E-clutch bushings & seals)"
+"4F8A" = "EGS 6HP: Ratio monitoring, gearshift 4-5 implausible"
+"4F8F" = "EGS 6HP: Ratio monitoring, gearshift 3-4 implausible"
+"4F97" = "EGS 6HP: Ratio monitoring, clutch B-E combined slip"
+
+# --- Torque Converter Clutch (TCC) ---
+"4F53" = "EGS 6HP: Torque converter lock-up clutch excessive slip / power transmission fault"
+"4F54" = "EGS 6HP: Torque converter clutch solenoid (EDS) electrical fault"
+
+# --- Solenoids & Mechatronic ---
+"4E87" = "EGS 6HP: Solenoid valve 1 (MV1) circuit malfunction"
+"4E88" = "EGS 6HP: Solenoid valve 2 (MV2) circuit malfunction"
+"4E8E" = "EGS 6HP: Pressure regulator solenoid (EDS) current out of range"
+
+# --- Sensors & CAN ---
+"507B" = "EGS 6HP: Parking gear sensor / selector lever implausible"
+"5088" = "EGS 6HP: Transmission range switch (L1–L4) signal implausible"
+"51AD" = "EGS 6HP: Output shaft speed sensor implausible"
+"CF14" = "EGS 6HP: PT-CAN message timeout from DME (engine torque)"
+"CF17" = "EGS 6HP: PT-CAN message timeout from DSC (wheel speeds)"
