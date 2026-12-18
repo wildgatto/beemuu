@@ -221,6 +221,65 @@
               </div>
               <div id="m54-health-body" class="maps-fingerprint-details" hidden></div>
             </div>
+            <div class="maps-vault-card">
+              <h3>Forced Induction (Supercharger / Turbo) Tuning Toolkit</h3>
+              <div class="maps-preflight-row">
+                <label for="fi-preset-select">Preset</label>
+                <select id="fi-preset-select" aria-label="Forced induction preset">
+                  <option value="">Select a BMW FI preset…</option>
+                  <option value="m54b25_sc_7psi">M54B25 Centrifugal SC (7 PSI, 93 Oct, MS45.0 + 5HP19)</option>
+                  <option value="m54b30_turbo_10psi_e85">M54B30 Single Turbo (10 PSI, E85, MS45.1 + Manual)</option>
+                  <option value="n54_twin_18psi">N54 Upgraded Twins (18 PSI, 93 Oct, MSD80 + 6HP)</option>
+                </select>
+                <select id="fi-setup" aria-label="Forced induction setup">
+                  <option value="supercharger_centrifugal">Centrifugal Supercharger</option>
+                  <option value="supercharger_roots">Roots / Twin-Screw SC</option>
+                  <option value="turbo">Turbocharger</option>
+                </select>
+                <select id="fi-ecu" aria-label="DME family">
+                  <option value="ms45_0">MS45.0 (Narrowband O2)</option>
+                  <option value="ms45_1">MS45.1 (Wideband O2)</option>
+                  <option value="ms43">MS43 (E46/E39 M54)</option>
+                  <option value="msd80">MSD80 / MSD81 (N54)</option>
+                </select>
+                <select id="fi-trans" aria-label="Transmission">
+                  <option value="zf_5hp19">ZF 5HP19 Automatic</option>
+                  <option value="zf_6hp">ZF 6HP19/21 Automatic</option>
+                  <option value="zf_8hp">ZF 8HP Automatic</option>
+                  <option value="manual">Manual Gearbox</option>
+                </select>
+                <select id="fi-fuel" aria-label="Fuel type">
+                  <option value="gas93">93 Octane Pump Gas</option>
+                  <option value="gas91">91 Octane Pump Gas</option>
+                  <option value="e85">E85 Ethanol</option>
+                </select>
+              </div>
+              <div class="maps-preflight-row">
+                <label for="fi-boost-psi">Boost (PSI)</label>
+                <input id="fi-boost-psi" type="number" step="0.5" value="7.0" style="width:70px" />
+                <label for="fi-target-whp">Target WHP</label>
+                <input id="fi-target-whp" type="number" step="5" value="265" style="width:75px" />
+                <label for="fi-cr">CR</label>
+                <input id="fi-cr" type="number" step="0.1" value="10.5" style="width:65px" />
+                <label for="fi-stock-inj">Stock Inj (cc)</label>
+                <input id="fi-stock-inj" type="number" value="215" style="width:70px" />
+                <label for="fi-new-inj">New Inj (cc)</label>
+                <input id="fi-new-inj" type="number" value="440" style="width:70px" />
+                <label for="fi-rated-bar">Rated Bar</label>
+                <input id="fi-rated-bar" type="number" step="0.1" value="3.0" style="width:60px" />
+                <label for="fi-rail-bar">Rail Bar</label>
+                <input id="fi-rail-bar" type="number" step="0.1" value="3.5" style="width:60px" />
+              </div>
+              <div class="maps-preflight-row">
+                <label for="fi-stock-maf">Stock MAF ID (mm)</label>
+                <input id="fi-stock-maf" type="number" value="70" style="width:65px" />
+                <label for="fi-new-maf">New MAF ID (mm)</label>
+                <input id="fi-new-maf" type="number" value="89" style="width:65px" />
+                <button id="fi-calc-btn" class="btn btn-primary btn-small" type="button">Calculate FI Baselines</button>
+                <span id="fi-badge" class="muted" role="status" aria-live="polite">Injector K_TI scaling, MAF housing area rescaler, timing retard &amp; hardware safety guardrails.</span>
+              </div>
+              <div id="fi-details" class="maps-fingerprint-details" hidden></div>
+            </div>
           </div>
         </div>
       </div>
@@ -525,6 +584,7 @@
           </div>
           <div class="maps-toolbar-actions">
             <button id="la-load-demo" class="btn btn-primary btn-small" type="button">Load Z4 WOT Demo</button>
+            <button id="la-load-fi-demo" class="btn btn-small" type="button">Load Boosted SC Demo</button>
             <label class="btn btn-small">Import CSV <input id="la-csv-file" type="file" accept=".csv,.txt" hidden /></label>
             <button id="la-export-csv" class="btn btn-small" type="button" disabled>Export Datazap CSV</button>
           </div>
@@ -533,6 +593,10 @@
         <div class="maps-diff-card">
           <h3>Detected WOT Pulls (2,500 → 6,000 RPM Benchmark)</h3>
           <div id="la-pulls"><p class="muted">Load a log to detect WOT pulls automatically.</p></div>
+        </div>
+        <div class="maps-diff-card">
+          <h3>Forced Induction Safety Scan (Boost / Wideband AFR / Knock / IAT)</h3>
+          <div id="la-fi-safety"><p class="muted">Import a boosted CSV/Datazap log or click "Load Boosted SC Demo" to scan for lean spikes, knock retard, and IAT heat soak.</p></div>
         </div>
         <div class="maps-diff-card">
           <div class="maps-table-head">
@@ -1383,6 +1447,7 @@
   <script src="js/xdf_parser.js"></script>
   <script src="js/romraider_parser.js"></script>
   <script src="js/e85_ram_ui.js"></script>
+  <script src="js/forced_induction_ui.js"></script>
   <script src="js/maps_ui.js"></script>
   <script src="js/log_analyzer.js"></script>
 

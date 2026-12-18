@@ -91,6 +91,11 @@
       stft1: findColumn(headers, [/stft.*1/, /short.*trim.*1/, /\bstft\b/]),
       ltft1: findColumn(headers, [/ltft.*1/, /long.*trim.*1/, /\bltft\b/]),
       speed: findColumn(headers, [/speed/, /\bvss\b/, /km\/h/, /mph/]),
+      boost: findColumn(headers, [/\bboost\b/, /boost.*psi/, /\bmap\b/]),
+      afr: findColumn(headers, [/\bafr\b/, /wideband/, /wb_afr/]),
+      lambda: findColumn(headers, [/\blambda\b/, /lam_act/]),
+      knock: findColumn(headers, [/knock/, /\bkr\b/, /ign.*ret/, /timing.*corr/]),
+      iat: findColumn(headers, [/\biat\b/, /intake.*air.*temp/]),
     };
 
     return { headers, rows, columns };
@@ -493,6 +498,27 @@
       renderLogChart(canvas, state.parsed, defaultSeries.length ? defaultSeries : state.parsed.headers.slice(1, 4), state.pulls);
       renderPulls();
       renderHeatmap();
+      const fiEl = $id("la-fi-safety");
+      if (fiEl && state.parsed) {
+        const fi = analyzeForcedInductionSafety(state.parsed);
+        if (!fi.hasFiChannels) {
+          fiEl.innerHTML = '<p class="muted">No Boost / Wideband AFR / Knock channels in this CSV (NA log).</p>';
+        } else {
+          const summary = [
+            fi.peakBoostPsi !== null ? `Peak Boost: ${fi.peakBoostPsi.toFixed(1)} PSI` : null,
+            fi.peakBoostAfr !== null ? `Leanest Under Boost: ${fi.peakBoostAfr.toFixed(2)}:1 AFR` : null,
+            fi.maxKnockRetardDeg !== null ? `Max Knock Retard: ${fi.maxKnockRetardDeg.toFixed(1)}°` : null,
+            fi.peakIatC !== null ? `Peak IAT: ${fi.peakIatC.toFixed(1)} °C` : null,
+          ].filter(Boolean).join(" · ");
+          if (fi.ok) {
+            fiEl.innerHTML = `<p class="maps-badge-ok">✓ Boost / AFR / Knock Safety OK — ${summary}</p>`;
+          } else {
+            fiEl.innerHTML =
+              `<p class="maps-badge-warn">⚠ ${fi.alerts.length} Forced-Induction Alert(s) — ${summary}</p>` +
+              `<ul>${fi.alerts.map((a) => `<li>${a}</li>`).join("")}</ul>`;
+          }
+        }
+      }
     }
 
     function loadCsvText(text, label) {
@@ -510,6 +536,10 @@
 
     $id("la-load-demo")?.addEventListener("click", () => {
       loadCsvText(buildDemoZ4LogCsv(), "Demo 2005 Z4 3.0i WOT Log");
+    });
+
+    $id("la-load-fi-demo")?.addEventListener("click", () => {
+      loadCsvText(buildDemoBoostedM54LogCsv(), "Demo Supercharged M54 7 PSI WOT Log");
     });
 
     $id("la-csv-file")?.addEventListener("change", async (e) => {
@@ -537,8 +567,116 @@
     });
   }
 
+
+  /**
+   * Scan a parsed datalog for forced-induction safety anomalies:
+   * lean-under-boost (Boost >= 2 PSI and AFR > 12.2 or Lambda > 0.83),
+   * excessive knock retard (|KR| >= 3.0 deg), and IAT heat soak (>= 60 C).
+   */
+  function analyzeForcedInductionSafety(parsed) {
+    const cols = (parsed && parsed.columns) || {};
+    const rows = (parsed && parsed.rows) || [];
+    const hasFiChannels = Boolean(cols.boost || cols.afr || cols.lambda || cols.knock);
+    let peakBoostPsi = null;
+    let peakBoostAfr = null;
+    let maxKnockRetardDeg = null;
+    let peakIatC = null;
+    const alerts = [];
+    let leanEvents = 0;
+    let knockEvents = 0;
+    let iatEvents = 0;
+
+    for (const r of rows) {
+      const boost = cols.boost ? Number(r[cols.boost]) : NaN;
+      const afr = cols.afr ? Number(r[cols.afr]) : NaN;
+      const lam = cols.lambda ? Number(r[cols.lambda]) : NaN;
+      const kr = cols.knock ? Number(r[cols.knock]) : NaN;
+      const iat = cols.iat ? Number(r[cols.iat]) : NaN;
+
+      if (Number.isFinite(boost)) {
+        if (peakBoostPsi === null || boost > peakBoostPsi) peakBoostPsi = boost;
+      }
+      if (Number.isFinite(iat)) {
+        if (peakIatC === null || iat > peakIatC) peakIatC = iat;
+        if (iat >= 60) iatEvents++;
+      }
+      if (Number.isFinite(kr)) {
+        const absKr = Math.abs(kr);
+        if (maxKnockRetardDeg === null || absKr > maxKnockRetardDeg) maxKnockRetardDeg = absKr;
+        if (absKr >= 3.0) knockEvents++;
+      }
+      const inBoost = Number.isFinite(boost) && boost >= 2.0;
+      if (inBoost) {
+        const effAfr = Number.isFinite(afr) ? afr : Number.isFinite(lam) ? lam * 14.7 : NaN;
+        if (Number.isFinite(effAfr)) {
+          if (peakBoostAfr === null || effAfr > peakBoostAfr) peakBoostAfr = effAfr;
+          if (effAfr > 12.2) leanEvents++;
+        }
+      }
+    }
+
+    if (leanEvents > 0) {
+      alerts.push(
+        `LEAN UNDER BOOST: ${leanEvents} sample(s) exceeded 12.2:1 AFR (0.83 λ) above 2 PSI (leanest under boost: ${peakBoostAfr.toFixed(2)}:1).`
+      );
+    }
+    if (knockEvents > 0) {
+      alerts.push(
+        `KNOCK RETARD: ${knockEvents} sample(s) pulled >= 3.0° timing (peak retard: ${maxKnockRetardDeg.toFixed(1)}°).`
+      );
+    }
+    if (iatEvents > 0) {
+      alerts.push(
+        `IAT HEAT SOAK: ${iatEvents} sample(s) reached >= 60 °C (peak IAT: ${peakIatC.toFixed(1)} °C).`
+      );
+    }
+
+    return {
+      hasFiChannels,
+      ok: alerts.length === 0,
+      peakBoostPsi,
+      peakBoostAfr,
+      maxKnockRetardDeg,
+      peakIatC,
+      leanEvents,
+      knockEvents,
+      iatEvents,
+      alerts,
+    };
+  }
+
+  /**
+   * Synthetic 7 PSI supercharged M54B25 WOT datalog (with external wideband AFR,
+   * boost PSI, knock retard, and IAT) for testing FI safety alerts offline.
+   */
+  function buildDemoBoostedM54LogCsv() {
+    const lines = [
+      "Time (s),RPM,Throttle (%),Load (%),Boost (PSI),Wideband AFR,Timing (deg),Knock Retard (deg),IAT (C),STFT B1 (%)",
+    ];
+    for (let i = 0; i < 45; i++) {
+      const t = (i * 0.15).toFixed(2);
+      const frac = Math.min(1, Math.max(0, (i - 5) / 30));
+      const wot = i >= 5 && i <= 36;
+      const rpm = wot ? Math.round(2200 + frac * 4300) : 2000;
+      const thr = wot ? 99 : 14;
+      const load = wot ? Math.round(92 + frac * 48) : 28;
+      const boost = wot ? +(0.8 + frac * 6.4).toFixed(2) : -7.5;
+      // Introduce a brief lean + knock event near 5,400-5,800 RPM so alerts visibly trigger
+      const leanZone = i >= 27 && i <= 30;
+      const afr = !wot ? 14.7 : leanZone ? 12.55 : +(11.9 - frac * 0.35).toFixed(2);
+      const kr = leanZone ? -3.5 : 0.0;
+      const timing = wot ? +(16.5 - frac * 4.5 + kr).toFixed(1) : 24.0;
+      const iat = +(34 + frac * 28).toFixed(1);
+      const stft = wot ? 0.0 : 0.8;
+      lines.push(`${t},${rpm},${thr},${load},${boost},${afr},${timing},${kr},${iat},${stft}`);
+    }
+    return lines.join("\n") + "\n";
+  }
+
   return {
     parseLogCsv,
+    analyzeForcedInductionSafety,
+    buildDemoBoostedM54LogCsv,
     toDatazapCsv,
     detectWotPulls,
     buildRpmLoadHeatmap,
