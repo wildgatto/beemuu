@@ -51,6 +51,12 @@ pub fn list_ports() -> Vec<String> {
     transport::list_serial_ports()
 }
 
+/// Preflight check for a K+DCAN serial port (existence + Linux FTDI latency_timer).
+#[tauri::command]
+pub async fn kdcan_preflight(port: String) -> transport::kdcan::KdcanPreflight {
+    transport::kdcan::preflight_check(&port)
+}
+
 #[tauri::command]
 pub async fn connect(
     state: tauri::State<'_, AppState>,

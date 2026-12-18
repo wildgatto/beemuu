@@ -79,6 +79,7 @@ pub fn run() {
         .manage(commands::AppState::default())
         .invoke_handler(tauri::generate_handler![
             commands::list_ports,
+            commands::kdcan_preflight,
             commands::connect,
             commands::disconnect,
             commands::discover_enet_targets,

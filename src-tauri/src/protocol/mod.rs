@@ -380,6 +380,64 @@ pub fn read_memory(t: &mut dyn Transport, target: u8, addr: u32, size: u8) -> PR
     }
 }
 
+/// Read an arbitrary contiguous memory range over KWP2000 `0x23`
+/// (`readMemoryByAddress`), splitting into `chunk_size`-byte blocks and
+/// invoking `on_progress(bytes_read, total_len)` after each block.
+pub fn read_memory_range_with_progress<F>(
+    t: &mut dyn Transport,
+    target: u8,
+    start_addr: u32,
+    total_len: usize,
+    chunk_size: usize,
+    mut on_progress: F,
+) -> PResult<Vec<u8>>
+where
+    F: FnMut(usize, usize),
+{
+    if total_len == 0 {
+        return Err("read_memory_range total_len must be > 0".into());
+    }
+    if chunk_size == 0 || chunk_size > 250 {
+        return Err(format!("read_memory_range chunk_size must be 1..=250 (got {chunk_size})"));
+    }
+    let end_addr = (start_addr as u64)
+        .checked_add(total_len as u64)
+        .ok_or_else(|| "read_memory_range address overflow".to_string())?;
+    if end_addr > 0x0100_0000 {
+        return Err(format!(
+            "read_memory_range 0x{start_addr:06X}+{total_len} exceeds 24-bit KWP address space"
+        ));
+    }
+
+    let mut out = Vec::with_capacity(total_len);
+    while out.len() < total_len {
+        let remaining = total_len - out.len();
+        let req_len = remaining.min(chunk_size);
+        let addr = start_addr + out.len() as u32;
+        let chunk = read_memory(t, target, addr, req_len as u8)?;
+        if chunk.len() != req_len {
+            return Err(format!(
+                "Short readMemoryByAddress chunk at 0x{addr:06X}: expected {req_len} bytes, got {}",
+                chunk.len()
+            ));
+        }
+        out.extend_from_slice(&chunk);
+        on_progress(out.len(), total_len);
+    }
+    Ok(out)
+}
+
+/// Convenience wrapper around [`read_memory_range_with_progress`] without a progress callback.
+pub fn read_memory_range(
+    t: &mut dyn Transport,
+    target: u8,
+    start_addr: u32,
+    total_len: usize,
+    chunk_size: usize,
+) -> PResult<Vec<u8>> {
+    read_memory_range_with_progress(t, target, start_addr, total_len, chunk_size, |_, _| {})
+}
+
 /// KWP2000 requestDownload (34 <addr:3> <data_format:1> <size:3>) -> 74 <max_block_len...>.
 ///
 /// Initiates a download sequence into ECU memory. Returns the ECU-reported
@@ -600,6 +658,35 @@ mod tests {
         assert_eq!(data, vec![0xDE, 0xAD, 0xBE, 0xEF]);
         assert!(read_memory(&mut t, 0x12, 0x0100_0000, 4).is_err());
         assert!(read_memory(&mut t, 0x12, 0x0010_0000, 0).is_err());
+    }
+
+    #[test]
+    fn read_memory_range_reassembles_chunks_and_reports_progress() {
+        let mut t = ScriptedTransport::new(vec![
+            vec![0x63, 0x01, 0x02, 0x03, 0x04],
+            vec![0x63, 0x05, 0x06, 0x07, 0x08],
+            vec![0x63, 0x09, 0x0A],
+        ]);
+        let mut progress = Vec::new();
+        let data = read_memory_range_with_progress(&mut t, 0x12, 0x0008_0000, 10, 4, |done, tot| {
+            progress.push((done, tot));
+        })
+        .unwrap();
+        assert_eq!(data, vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+        assert_eq!(progress, vec![(4, 10), (8, 10), (10, 10)]);
+    }
+
+    #[test]
+    fn read_memory_range_rejects_short_chunk_and_invalid_bounds() {
+        let mut short_t = ScriptedTransport::new(vec![vec![0x63, 0xAA, 0xBB]]);
+        let err = read_memory_range(&mut short_t, 0x12, 0x0008_0000, 4, 4).unwrap_err();
+        assert!(err.contains("Short readMemoryByAddress"), "unexpected error: {err}");
+
+        let mut dummy = ScriptedTransport::new(vec![]);
+        assert!(read_memory_range(&mut dummy, 0x12, 0x0008_0000, 0, 4).is_err());
+        assert!(read_memory_range(&mut dummy, 0x12, 0x0008_0000, 4, 0).is_err());
+        assert!(read_memory_range(&mut dummy, 0x12, 0x0008_0000, 4, 251).is_err());
+        assert!(read_memory_range(&mut dummy, 0x12, 0x00FF_FFF0, 32, 16).is_err());
     }
 
     #[test]

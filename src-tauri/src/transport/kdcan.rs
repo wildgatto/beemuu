@@ -351,6 +351,77 @@ impl Transport for KdcanTransport {
     fn disconnect(&mut self) {}
 }
 
+/// Pre-flight check result for a Linux/desktop K+DCAN USB serial port.
+///
+/// Verifies that the port exists and, on Linux FTDI adapters, that the kernel
+/// `latency_timer` is set to `1` ms (the default `16` ms causes slow logging
+/// and intermittent K-Line timeouts during multi-block reads/flashes).
+#[derive(Debug, Clone, serde::Serialize, PartialEq, Eq)]
+pub struct KdcanPreflight {
+    pub port: String,
+    pub port_exists: bool,
+    pub latency_ms: Option<u32>,
+    pub latency_ok: bool,
+    pub ok: bool,
+    pub warnings: Vec<String>,
+    pub fix_command: Option<String>,
+}
+
+/// Run K+DCAN preflight checks using the default Linux sysfs usb-serial root.
+pub fn preflight_check(port: &str) -> KdcanPreflight {
+    preflight_check_with_sysfs(port, std::path::Path::new("/sys/bus/usb-serial/devices"))
+}
+
+/// Run K+DCAN preflight checks against an explicit `sysfs_root` (injectable for tests).
+pub fn preflight_check_with_sysfs(port: &str, sysfs_root: &std::path::Path) -> KdcanPreflight {
+    let mut warnings = Vec::new();
+    let mut fix_command = None;
+
+    let port_path = std::path::Path::new(port);
+    let port_exists = if port.starts_with('/') {
+        port_path.exists()
+    } else {
+        true
+    };
+    if !port_exists {
+        warnings.push(format!(
+            "Serial port {port} not found — check USB connection, cable power, and dialout group membership."
+        ));
+    }
+
+    let tty_name = port_path.file_name().and_then(|s| s.to_str());
+    let latency_path = tty_name.map(|tty| sysfs_root.join(tty).join("latency_timer"));
+    let latency_ms = latency_path
+        .as_ref()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|s| s.trim().parse::<u32>().ok());
+
+    let latency_ok = match latency_ms {
+        Some(1) => true,
+        Some(ms) => {
+            if let Some(lp) = &latency_path {
+                let cmd = format!("echo 1 | sudo tee {}", lp.display());
+                warnings.push(format!(
+                    "FTDI latency_timer is {ms} ms (expected 1 ms for reliable K-Line logging/reads). Run: {cmd}"
+                ));
+                fix_command = Some(cmd);
+            }
+            false
+        }
+        None => true,
+    };
+
+    KdcanPreflight {
+        port: port.to_string(),
+        port_exists,
+        latency_ms,
+        latency_ok,
+        ok: port_exists && latency_ok,
+        warnings,
+        fix_command,
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -473,5 +544,78 @@ mod tests {
         assert!(!KdcanTransport::is_response_pending(&[0x7F, 0x31, 0x33]));
         assert!(!KdcanTransport::is_response_pending(&[0x71, 0x01, 0x78]));
         assert!(!KdcanTransport::is_response_pending(&[0x7F, 0x31]));
+    }
+
+    #[test]
+    fn preflight_ok_when_port_exists_and_latency_is_1ms() {
+        let base = std::env::temp_dir().join(format!("beemuu_preflight_ok_{}", std::process::id()));
+        let dev = base.join("ttyUSB0");
+        let sysfs = base.join("sysfs");
+        let tty_sysfs = sysfs.join("ttyUSB0");
+        std::fs::create_dir_all(&tty_sysfs).unwrap();
+        std::fs::write(&dev, b"").unwrap();
+        std::fs::write(tty_sysfs.join("latency_timer"), b"1\n").unwrap();
+
+        let rep = preflight_check_with_sysfs(dev.to_str().unwrap(), &sysfs);
+        assert!(rep.ok);
+        assert!(rep.port_exists);
+        assert_eq!(rep.latency_ms, Some(1));
+        assert!(rep.latency_ok);
+        assert!(rep.warnings.is_empty());
+        assert!(rep.fix_command.is_none());
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn preflight_warns_when_latency_is_16ms_with_fix_command() {
+        let base = std::env::temp_dir().join(format!("beemuu_preflight_16ms_{}", std::process::id()));
+        let dev = base.join("ttyUSB0");
+        let sysfs = base.join("sysfs");
+        let tty_sysfs = sysfs.join("ttyUSB0");
+        std::fs::create_dir_all(&tty_sysfs).unwrap();
+        std::fs::write(&dev, b"").unwrap();
+        std::fs::write(tty_sysfs.join("latency_timer"), b"16\n").unwrap();
+
+        let rep = preflight_check_with_sysfs(dev.to_str().unwrap(), &sysfs);
+        assert!(!rep.ok);
+        assert!(rep.port_exists);
+        assert_eq!(rep.latency_ms, Some(16));
+        assert!(!rep.latency_ok);
+        assert_eq!(rep.warnings.len(), 1);
+        assert!(rep.fix_command.as_deref().unwrap().contains("echo 1 | sudo tee"));
+
+        let _ = std::fs::remove_dir_all(&base);
+    }
+
+    #[test]
+    fn preflight_warns_when_port_missing() {
+        let base = std::env::temp_dir().join(format!("beemuu_preflight_missing_{}", std::process::id()));
+        let missing = base.join("ttyUSB99");
+        let sysfs = base.join("sysfs");
+
+        let rep = preflight_check_with_sysfs(missing.to_str().unwrap(), &sysfs);
+        assert!(!rep.ok);
+        assert!(!rep.port_exists);
+        assert_eq!(rep.latency_ms, None);
+        assert_eq!(rep.warnings.len(), 1);
+    }
+
+    #[test]
+    fn preflight_handles_non_ftdi_port_without_latency_file() {
+        let base = std::env::temp_dir().join(format!("beemuu_preflight_nonftdi_{}", std::process::id()));
+        let dev = base.join("ttyACM0");
+        let sysfs = base.join("sysfs");
+        std::fs::create_dir_all(&base).unwrap();
+        std::fs::write(&dev, b"").unwrap();
+
+        let rep = preflight_check_with_sysfs(dev.to_str().unwrap(), &sysfs);
+        assert!(rep.ok);
+        assert!(rep.port_exists);
+        assert_eq!(rep.latency_ms, None);
+        assert!(rep.latency_ok);
+        assert!(rep.warnings.is_empty());
+
+        let _ = std::fs::remove_dir_all(&base);
     }
 }
