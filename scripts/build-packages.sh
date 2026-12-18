@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
 # Unified multi-distro package builder for BeeEmUu on an Ubuntu build server.
-# Builds isolated native packages for Ubuntu (.deb), AppImage, Fedora (.rpm),
-# and CachyOS / Arch (.pkg.tar.zst) into dist/<target>/.
+# Builds:
+#   - ubuntu   (.deb)        natively via Tauri
+#   - fedora   (.rpm)        natively via Tauri (or in a Fedora container with --fedora-container)
+#   - appimage (.AppImage)   natively via Tauri
+#   - cachyos  (.pkg.tar.zst) in an Arch container via podman (--runtime runc) or docker
+# Outputs all finished packages into dist/<target>/.
 #
 # Usage:
 #   ./scripts/build-packages.sh --all
 #   ./scripts/build-packages.sh --targets ubuntu,fedora,cachyos,appimage
-#   ./scripts/build-packages.sh --targets fedora,cachyos --fedora 45 --skip-tests
+#   ./scripts/build-packages.sh --targets fedora,cachyos --skip-tests
+#   ./scripts/build-packages.sh --targets fedora --fedora-container --fedora 45
 
 set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TARGETS="ubuntu,fedora,cachyos,appimage"
 FEDORA_VERSION="${FEDORA_VERSION:-45}"
+FEDORA_CONTAINER=0
 REBUILD_IMAGE=0
 SKIP_TESTS=0
+TESTS_RAN=0
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -30,6 +37,10 @@ while [[ $# -gt 0 ]]; do
       FEDORA_VERSION="$2"
       shift 2
       ;;
+    --fedora-container)
+      FEDORA_CONTAINER=1
+      shift
+      ;;
     --rebuild-image)
       REBUILD_IMAGE=1
       shift
@@ -39,7 +50,7 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      sed -n '2,10p' "$0"
+      sed -n '2,15p' "$0"
       exit 0
       ;;
     *)
@@ -61,14 +72,40 @@ detect_runtime() {
   fi
 }
 
+# Build container command array; when using podman, prefer runc if installed
+# (avoids crun OCI runtime spec mismatches on Ubuntu hosts).
+container_cmd() {
+  local runtime="$1"
+  shift
+  if [[ "${runtime}" == "podman" ]]; then
+    local oci_rt="${PODMAN_RUNTIME:-}"
+    if [[ -z "${oci_rt}" ]] && command -v runc >/dev/null 2>&1; then
+      oci_rt="$(command -v runc)"
+    fi
+    if [[ -n "${oci_rt}" ]]; then
+      podman --runtime "${oci_rt}" "$@"
+    else
+      podman "$@"
+    fi
+  else
+    "${runtime}" "$@"
+  fi
+}
+
+run_host_tests_once() {
+  if [[ "${SKIP_TESTS}" -eq 0 && "${TESTS_RAN}" -eq 0 ]]; then
+    cd "${REPO_ROOT}"
+    cargo test --manifest-path src-tauri/Cargo.toml
+    npm run test:js
+    TESTS_RAN=1
+  fi
+}
+
 build_ubuntu_deb() {
   echo "=== [ubuntu] Building native .deb ==="
   mkdir -p "${REPO_ROOT}/dist/ubuntu"
+  run_host_tests_once
   cd "${REPO_ROOT}"
-  if [[ "${SKIP_TESTS}" -eq 0 ]]; then
-    cargo test --manifest-path src-tauri/Cargo.toml
-    npm run test:js
-  fi
   npm run tauri build -- --bundles deb --config '{"bundle":{"createUpdaterArtifacts":false}}'
   cp -f src-tauri/target/release/bundle/deb/*.deb "${REPO_ROOT}/dist/ubuntu/"
 }
@@ -76,17 +113,37 @@ build_ubuntu_deb() {
 build_appimage() {
   echo "=== [appimage] Building portable .AppImage ==="
   mkdir -p "${REPO_ROOT}/dist/appimage"
+  run_host_tests_once
   cd "${REPO_ROOT}"
   NO_STRIP=true npm run tauri build -- --bundles appimage --config '{"bundle":{"createUpdaterArtifacts":false}}'
   cp -f src-tauri/target/release/bundle/appimage/*.AppImage "${REPO_ROOT}/dist/appimage/"
 }
 
 build_fedora_rpm() {
-  echo "=== [fedora] Building native Fedora ${FEDORA_VERSION} .rpm ==="
-  local flags=(--fedora "${FEDORA_VERSION}")
-  [[ "${REBUILD_IMAGE}" -eq 1 ]] && flags+=(--rebuild-image)
-  [[ "${SKIP_TESTS}" -eq 1 ]] && flags+=(--skip-tests)
-  "${REPO_ROOT}/scripts/build-fedora-rpm.sh" "${flags[@]}"
+  if [[ "${FEDORA_CONTAINER}" -eq 1 ]]; then
+    echo "=== [fedora] Building Fedora ${FEDORA_VERSION} .rpm (container) ==="
+    local flags=(--fedora "${FEDORA_VERSION}")
+    [[ "${REBUILD_IMAGE}" -eq 1 ]] && flags+=(--rebuild-image)
+    [[ "${SKIP_TESTS}" -eq 1 ]] && flags+=(--skip-tests)
+    "${REPO_ROOT}/scripts/build-fedora-rpm.sh" "${flags[@]}"
+    return
+  fi
+
+  echo "=== [fedora] Building native .rpm on host ==="
+  mkdir -p "${REPO_ROOT}/dist/fedora"
+  run_host_tests_once
+  cd "${REPO_ROOT}"
+  npm run tauri build -- --bundles rpm --config '{"bundle":{"createUpdaterArtifacts":false}}'
+  local rpm_file
+  rpm_file="$(ls -t src-tauri/target/release/bundle/rpm/BeeEmUu-*.rpm | head -n 1)"
+  if command -v bsdtar >/dev/null 2>&1; then
+    echo "==> Verifying bundled m54_ms45.toml inside ${rpm_file}..."
+    bsdtar -tf "${rpm_file}" | grep -E "m54_ms45\.toml$"
+  elif command -v rpm >/dev/null 2>&1; then
+    echo "==> Verifying bundled m54_ms45.toml inside ${rpm_file}..."
+    rpm -qlp "${rpm_file}" | grep -E "m54_ms45\.toml$"
+  fi
+  cp -f "${rpm_file}" "${REPO_ROOT}/dist/fedora/"
 }
 
 build_arch_pkg() {
@@ -101,15 +158,15 @@ build_arch_pkg() {
   local image_tag="beemuu-arch-pkg:latest"
   mkdir -p "${REPO_ROOT}/dist/arch"
 
-  if [[ "${REBUILD_IMAGE}" -eq 1 ]] || ! "${runtime}" image inspect "${image_tag}" >/dev/null 2>&1; then
+  if [[ "${REBUILD_IMAGE}" -eq 1 ]] || ! container_cmd "${runtime}" image inspect "${image_tag}" >/dev/null 2>&1; then
     echo "==> Building Arch/CachyOS builder image (${image_tag}) with ${runtime}..."
-    "${runtime}" build -f "${REPO_ROOT}/scripts/Dockerfile.arch-pkg" -t "${image_tag}" "${REPO_ROOT}/scripts"
+    container_cmd "${runtime}" build -f "${REPO_ROOT}/scripts/Dockerfile.arch-pkg" -t "${image_tag}" "${REPO_ROOT}/scripts"
   fi
 
   local mount_opt="rw"
   [[ "${runtime}" == "podman" ]] && mount_opt="rw,Z"
 
-  "${runtime}" run --rm \
+  container_cmd "${runtime}" run --rm \
     -v "${REPO_ROOT}:/src:${mount_opt}" \
     -v "beemuu-arch-cargo:/home/builder/.cargo/registry" \
     -v "beemuu-arch-target:/target-arch" \
@@ -150,13 +207,16 @@ for raw in "${TARGET_LIST[@]}"; do
     fedora|rpm)
       build_fedora_rpm
       ;;
+    fedora-container)
+      FEDORA_CONTAINER=1 build_fedora_rpm
+      ;;
     cachyos|arch|pkg)
       build_arch_pkg
       ;;
     "")
       ;;
     *)
-      echo "Unknown target: ${t} (valid: ubuntu, fedora, cachyos/arch, appimage)" >&2
+      echo "Unknown target: ${t} (valid: ubuntu, fedora, fedora-container, cachyos/arch, appimage)" >&2
       exit 1
       ;;
   esac

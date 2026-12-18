@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build a native Fedora .rpm for BeeEmUu from any Linux host (e.g. Ubuntu server)
-# using Podman or Docker. Outputs the finished .rpm into dist/fedora/.
+# using Podman (auto-selecting runc when installed) or Docker.
+# Outputs the finished .rpm into dist/fedora/.
 #
 # Usage:
 #   ./scripts/build-fedora-rpm.sh [--fedora 45] [--rebuild-image] [--skip-tests]
@@ -48,13 +49,29 @@ else
   exit 1
 fi
 
+container_cmd() {
+  if [[ "${RUNTIME}" == "podman" ]]; then
+    local oci_rt="${PODMAN_RUNTIME:-}"
+    if [[ -z "${oci_rt}" ]] && command -v runc >/dev/null 2>&1; then
+      oci_rt="$(command -v runc)"
+    fi
+    if [[ -n "${oci_rt}" ]]; then
+      podman --runtime "${oci_rt}" "$@"
+    else
+      podman "$@"
+    fi
+  else
+    "${RUNTIME}" "$@"
+  fi
+}
+
 IMAGE_TAG="beemuu-fedora-rpm:f${FEDORA_VERSION}"
 OUT_DIR="${REPO_ROOT}/dist/fedora"
 mkdir -p "${OUT_DIR}"
 
-if [[ "${REBUILD_IMAGE}" -eq 1 ]] || ! "${RUNTIME}" image inspect "${IMAGE_TAG}" >/dev/null 2>&1; then
+if [[ "${REBUILD_IMAGE}" -eq 1 ]] || ! container_cmd image inspect "${IMAGE_TAG}" >/dev/null 2>&1; then
   echo "==> Building Fedora ${FEDORA_VERSION} builder image (${IMAGE_TAG}) with ${RUNTIME}..."
-  "${RUNTIME}" build \
+  container_cmd build \
     --build-arg "FEDORA_VERSION=${FEDORA_VERSION}" \
     -f "${REPO_ROOT}/scripts/Dockerfile.fedora-rpm" \
     -t "${IMAGE_TAG}" \
@@ -67,7 +84,7 @@ if [[ "${RUNTIME}" == "podman" ]]; then
 fi
 
 echo "==> Running native Fedora ${FEDORA_VERSION} RPM build..."
-"${RUNTIME}" run --rm \
+container_cmd run --rm \
   -v "${REPO_ROOT}:/src:${MOUNT_OPT}" \
   -v "beemuu-f${FEDORA_VERSION}-cargo:/usr/local/cargo/registry" \
   -v "beemuu-f${FEDORA_VERSION}-target:/target-fedora" \
