@@ -4,9 +4,9 @@
  * Zero external libraries; fully CSP-safe. */
 (function (root, factory) {
   if (typeof module === "object" && module.exports) {
-    module.exports = factory(require("./xdf_parser.js"));
+    module.exports = factory(require("./xdf_parser.js"), require("./romraider_parser.js"));
   } else {
-    const api = factory(root.beeemuuXdf);
+    const api = factory(root.beeemuuXdf, root.beeemuuRomRaider);
     root.beeemuuMapsUi = api;
     if (typeof document !== "undefined") {
       if (document.readyState === "loading") {
@@ -16,7 +16,7 @@
       }
     }
   }
-})(typeof globalThis !== "undefined" ? globalThis : this, function (xdfLib) {
+})(typeof globalThis !== "undefined" ? globalThis : this, function (xdfLib, romraiderLib) {
   "use strict";
 
   const DEMO_MS45_XDF = `<XDFFORMAT version="1.60">
@@ -312,6 +312,15 @@
     }
     const warnings = Array.isArray(rep.warnings) ? rep.warnings.slice() : [];
     return { ok: Boolean(rep.flash_approved), allValid: Boolean(rep.all_valid), badge, lines, warnings };
+  }
+
+  function parseDefinitionXml(xmlText, binaryBytes) {
+    if (romraiderLib && romraiderLib.isRomRaiderXml(xmlText)) {
+      const definition = romraiderLib.parseRomRaiderXml(xmlText, { binaryBytes });
+      const romTag = definition.romraiderMeta?.xmlid ? `RomRaider XML (${definition.romraiderMeta.xmlid})` : "RomRaider XML";
+      return { definition, kindLabel: romTag, format: "romraider" };
+    }
+    return { definition: xdfLib.parseXdf(xmlText), kindLabel: "XDF", format: "xdf" };
   }
 
   function formatAuditLog(entries) {
@@ -832,14 +841,15 @@
       if (!file) return;
       try {
         const xml = await file.text();
-        state.xdf = xdfLib.parseXdf(xml);
+        const { definition, kindLabel } = parseDefinitionXml(xml, state.stockBin);
+        state.xdf = definition;
         state.selectedKind = state.xdf.tables.length ? "table" : state.xdf.constants.length ? "constant" : null;
         state.selectedIndex = state.selectedKind ? 0 : -1;
         populateCategories();
-        setStatus(`Loaded XDF: ${state.xdf.header.title} (${state.xdf.tables.length} tables, ${state.xdf.constants.length} scalars, ${state.xdf.flags.length} flags)`);
+        setStatus(`Loaded ${kindLabel}: ${state.xdf.header.title} (${state.xdf.tables.length} tables, ${state.xdf.constants.length} scalars, ${state.xdf.flags.length} flags)`);
         renderAll();
       } catch (err) {
-        setStatus(`XDF parse error: ${err.message}`);
+        setStatus(`Definition parse error: ${err.message}`);
       }
     });
 
@@ -1246,6 +1256,7 @@
     formatSafetyReport,
     formatChecksumReport,
     formatAuditLog,
+    parseDefinitionXml,
     renderSurface3D,
     initMapsUi,
   };
