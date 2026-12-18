@@ -65,6 +65,9 @@ pub enum TransportConfig {
     Enet { addr: String, #[serde(default)] auto_discover: bool },
     /// Built-in simulated E90 — no hardware required.
     Sim {},
+    /// Built-in simulated 2005 BMW Z4 (E85 2.5i M54B25, Siemens MS45.0) — no hardware required.
+    #[serde(rename = "sim_z4_ms45")]
+    SimZ4Ms45 {},
 }
 
 /// Lets the app's shared `Arc<Mutex<Option<Box<dyn Transport>>>>` slot be
@@ -99,6 +102,9 @@ pub fn open(config: &TransportConfig) -> Result<Box<dyn Transport>> {
             enet::EnetTransport::open(&enet::resolve_addr(addr, *auto_discover)?)?,
         )),
         TransportConfig::Sim {} => Ok(Box::new(sim::SimTransport::new())),
+        TransportConfig::SimZ4Ms45 {} => {
+            Ok(Box::new(crate::protocol::ms45_sim::Ms45SimTransport::z4_25i_ms450()))
+        }
     }
 }
 

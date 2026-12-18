@@ -24,6 +24,7 @@
     <div class="header-conn">
       <select id="conn-kind" aria-label="Connection type">
         <option value="sim" data-i18n="sim">Simulator (virtual E90)</option>
+        <option value="sim_z4_ms45">Simulator (2005 Z4 E85 MS45.0)</option>
         <option value="kdcan" data-i18n="kdcan">K+DCAN cable</option>
         <option value="enet" data-i18n="enet">ENET cable</option>
       </select>
@@ -180,6 +181,45 @@
                 <span id="e85-ram-badge" class="muted" role="status" aria-live="polite">Read-only KWP 0x23 burst-coalesced MS45 RAM logger.</span>
               </div>
               <div id="e85-ram-details" class="maps-fingerprint-details" hidden></div>
+            </div>
+
+            <div class="maps-vault-card">
+              <h3>MS45 Binary Normalizer &amp; BMW SP-Daten (.0PA / .0DA) Toolkit</h3>
+              <div class="maps-preflight-row">
+                <label for="ms45-bin-inspect-path">MS45 .bin path</label>
+                <input id="ms45-bin-inspect-path" type="text" placeholder="~/beeemuu-exports/flash-vault/ms45_stock.bin" />
+                <button id="ms45-bin-inspect-btn" class="btn btn-small" type="button">Inspect MS45 .bin</button>
+                <span id="ms45-bin-inspect-badge" class="muted" role="status" aria-live="polite">Detects 1024 KB / 116 KB / 128 KB, OSID, variant &amp; 16-bit BDM swap.</span>
+              </div>
+              <div id="ms45-bin-inspect-details" class="maps-fingerprint-details" hidden></div>
+              <div class="maps-preflight-row">
+                <label for="spdaten-in-paths">SP-Daten .0PA/.0DA</label>
+                <input id="spdaten-in-paths" type="text" placeholder="/path/to/7533651A.0PA, /path/to/A7548769.0DA" />
+                <button id="spdaten-inspect-btn" class="btn btn-small" type="button">Inspect .0PA/.0DA</button>
+              </div>
+              <div class="maps-preflight-row">
+                <label for="spdaten-out-path">Output .bin path</label>
+                <input id="spdaten-out-path" type="text" placeholder="~/beeemuu-exports/stock_from_spdaten.bin" />
+                <select id="spdaten-layout" aria-label="SP-Daten flat binary layout">
+                  <option value="ms45_full_1024k">MS45 Full Flash (1024 KB)</option>
+                  <option value="ms45_partial_116k">MS45 Partial (116 KB MS4X)</option>
+                  <option value="ms45_partial_128k">MS45 Partial (128 KB)</option>
+                  <option value="raw_span">Generic ECU Raw Span (EGS/Other)</option>
+                </select>
+                <button id="spdaten-convert-btn" class="btn btn-primary btn-small" type="button">Convert to Flat .bin</button>
+              </div>
+              <span id="spdaten-badge" class="muted" role="status" aria-live="polite">Converts factory BMW Intel-HEX containers into 0xFF-filled reference binaries.</span>
+              <div id="spdaten-details" class="maps-fingerprint-details" hidden></div>
+            </div>
+
+            <div class="maps-vault-card">
+              <h3>INPA-Style M54 Guided Health Diagnostics</h3>
+              <div class="maps-fingerprint-row">
+                <button id="m54-health-demo-btn" class="btn btn-primary btn-small" type="button">Load Z4 Health Demo</button>
+                <button id="m54-health-live-btn" class="btn btn-small" type="button">Refresh from Live RAM</button>
+                <span id="m54-health-badge" class="muted" role="status" aria-live="polite">Per-cylinder rough-running smoothness (Cyl 1–6), VANOS, DISA &amp; thermostat monitor.</span>
+              </div>
+              <div id="m54-health-body" class="maps-fingerprint-details" hidden></div>
             </div>
           </div>
         </div>

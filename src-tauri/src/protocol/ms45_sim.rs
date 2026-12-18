@@ -235,6 +235,22 @@ impl Ms45SimTransport {
                 let b = (self.rpm.saturating_mul(4)).to_be_bytes();
                 vec![0x41, 0x0C, b[0], b[1]]
             }
+            // Additional M54B25 / MS45.0 OBD-II Mode 01 PIDs for Live Data simulator mode
+            [0x01, 0x04] => vec![0x41, 0x04, 0x38],             // Engine load ~22%
+            [0x01, 0x05] => vec![0x41, 0x05, 132],              // Coolant 92 C (132 - 40)
+            [0x01, 0x06] => vec![0x41, 0x06, 129],              // STFT B1 +0.8%
+            [0x01, 0x07] => vec![0x41, 0x07, 130],              // LTFT B1 +1.6%
+            [0x01, 0x08] => vec![0x41, 0x08, 127],              // STFT B2 -0.8%
+            [0x01, 0x09] => vec![0x41, 0x09, 129],              // LTFT B2 +0.8%
+            [0x01, 0x0D] => vec![0x41, 0x0D, 0],                // Vehicle speed 0 km/h
+            [0x01, 0x0E] => vec![0x41, 0x0E, 148],              // Ignition timing +10 deg
+            [0x01, 0x0F] => vec![0x41, 0x0F, 68],               // IAT 28 C (68 - 40)
+            [0x01, 0x10] => vec![0x41, 0x10, 0x01, 0x7C],       // MAF 3.80 g/s (380 / 100)
+            [0x01, 0x11] => vec![0x41, 0x11, 0x20],             // Throttle ~12.5%
+            [0x01, 0x1F] => vec![0x41, 0x1F, 0x01, 0x2C],       // Run time 300 s
+            [0x01, 0x2E] => vec![0x41, 0x2E, 0x14],             // Evap purge ~7.8%
+            [0x01, 0x46] => vec![0x41, 0x46, 64],               // Ambient 24 C (64 - 40)
+            [0x01, 0x5C] => vec![0x41, 0x5C, 136],              // Oil temp 96 C (136 - 40)
             // Read DTCs (18 02 FF FF)
             [0x18, 0x02, 0xFF, 0xFF] => {
                 let mut r = vec![0x58, self.dtcs.len() as u8];
@@ -577,5 +593,35 @@ mod tests {
         assert!(rep.checks.iter().any(|c| c.id == "battery_voltage" && !c.passed));
         assert!(rep.checks.iter().any(|c| c.id == "engine_off" && !c.passed));
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn z4_sim_answers_all_m54_obd2_mode01_pids() {
+        let mut sim = Ms45SimTransport::z4_25i_ms450();
+        let expected: &[(u8, usize)] = &[
+            (0x04, 3),
+            (0x05, 3),
+            (0x06, 3),
+            (0x07, 3),
+            (0x08, 3),
+            (0x09, 3),
+            (0x0C, 4),
+            (0x0D, 3),
+            (0x0E, 3),
+            (0x0F, 3),
+            (0x10, 4),
+            (0x11, 3),
+            (0x1F, 4),
+            (0x2E, 3),
+            (0x42, 4),
+            (0x46, 3),
+            (0x5C, 3),
+        ];
+        for &(pid, min_len) in expected {
+            let resp = sim.request(ms45::DME_ADDRESS, &[0x01, pid]).unwrap();
+            assert_eq!(resp[0], 0x41, "PID 0x{pid:02X} should return positive 0x41");
+            assert_eq!(resp[1], pid, "PID 0x{pid:02X} echo mismatch");
+            assert_eq!(resp.len(), min_len, "PID 0x{pid:02X} length mismatch");
+        }
     }
 }

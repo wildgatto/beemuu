@@ -154,6 +154,7 @@ fn build_u8_enum_map(raw: &std::collections::HashMap<String, String>) -> std::co
 /// Build an enum map for `u16_enum` decoder (hypothetical future type)
 /// from TOML string keys. Keys parse as u16 and are stored as-is;
 /// the runtime would need to look up by the raw 16-bit value.
+#[allow(dead_code)]
 fn build_u16_enum_map(raw: &std::collections::HashMap<String, String>) -> std::collections::HashMap<u16, String> {
     let mut out = std::collections::HashMap::with_capacity(raw.len());
     for (k, v) in raw {
@@ -166,6 +167,7 @@ fn build_u16_enum_map(raw: &std::collections::HashMap<String, String>) -> std::c
 
 /// Build an enum map for `s16_enum` decoder (hypothetical future type)
 /// from TOML string keys. Keys parse as i16 (signed) and are stored as-is.
+#[allow(dead_code)]
 fn build_s16_enum_map(raw: &std::collections::HashMap<String, String>) -> std::collections::HashMap<i16, String> {
     let mut out = std::collections::HashMap::with_capacity(raw.len());
     for (k, v) in raw {
@@ -227,7 +229,8 @@ fn parse_enum_map(raw: &std::collections::HashMap<String, String>) -> std::colle
 /// a per-parameter lookup table. Currently supports `u8_enum` and can be
 /// extended for `u16_enum`, `s16_enum`, etc. by adding new match arms
 /// below or by creating a parallel `parse_enum_map_<decode>` function.
-fn parse_enum_map_for_decode(decode: &str, raw: &std::collections::HashMap<String, String>) -> std::collections::HashMap<u8, String> {
+#[allow(dead_code)]
+fn parse_enum_map_for_decode(_decode: &str, raw: &std::collections::HashMap<String, String>) -> std::collections::HashMap<u8, String> {
     // Currently only u8_enum is supported; future decoder types can
     // be added here following the same String->u8 parsing pattern.
     parse_enum_map(raw)
@@ -947,9 +950,9 @@ mod per_ecu_freeze_loader_tests {
     use std::fs;
     use std::path::PathBuf;
 
-    /// Process-wide scratch dir for the tests in this module.
-    /// Using a single shared `tempdir`-style directory keeps the
-    /// tests stdlib-only (the `tempfile` crate isn't a dependency).
+    // Process-wide scratch dir for the tests in this module.
+    // Using a single shared `tempdir`-style directory keeps the
+    // tests stdlib-only (the `tempfile` crate isn't a dependency).
     thread_local! {
         static SCRATCH: RefCell<Option<PathBuf>> = RefCell::new(None);
     }

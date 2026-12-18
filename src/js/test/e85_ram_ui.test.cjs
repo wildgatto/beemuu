@@ -103,3 +103,88 @@ test("index.html wires E85 directory, RAM logger, Datazap CSV, and 5HP19 warning
   }
   assert.ok(html.includes('src="js/e85_ram_ui.js"'));
 });
+
+test("formatMs45BinInfo, formatSpDatenSummary, and formatSpDatenConvertReport format toolkit outputs", () => {
+  const binFmt = e85Ui.formatMs45BinInfo({
+    size_bytes: 1048576,
+    format: "full_1024k",
+    format_label: "MS45 Full Flash (1024 KB)",
+    was_byte_swapped: false,
+    variant: "MS45.0",
+    osid: "4560BN00",
+    siemens_id: "5WK93022",
+    cal_base_offset: 0x080000,
+    sha256: "deadbeef",
+    warnings: [],
+  });
+  assert.equal(binFmt.ok, true);
+  assert.ok(binFmt.badge.includes("MS45.0"));
+  assert.ok(binFmt.text.includes("4560BN00"));
+  assert.ok(binFmt.text.includes("0x080000"));
+
+  const spSum = e85Ui.formatSpDatenSummary({
+    source_name: "A7548769.0DA",
+    file_kind: "calibration_0da",
+    metadata: { reference: "7548769", cvn: "ABCD1234", has_signature: true },
+    segments: [{ start_address: 0x080000, end_address_exclusive: 0x09d000, length_bytes: 118784 }],
+    total_data_bytes: 118784,
+    min_address: 0x080000,
+    max_address_exclusive: 0x09d000,
+    record_count: 3712,
+    eof_seen: true,
+    custom_record_types: [0x10],
+    warnings: [],
+  });
+  assert.equal(spSum.ok, true);
+  assert.ok(spSum.text.includes("$REFERENZ=7548769"));
+  assert.ok(spSum.text.includes("BMW RSA signature block present"));
+
+  const conv = e85Ui.formatSpDatenConvertReport({
+    layout: "ms45_full_1024k",
+    base_address: 0x000000,
+    output_size_bytes: 1048576,
+    written_bytes: 118784,
+    unwritten_ff_bytes: 929792,
+    dropped_out_of_range_bytes: 0,
+    sha256: "cafebabe",
+    ms45_info: null,
+    source_summaries: [],
+    warnings: [],
+  });
+  assert.equal(conv.ok, true);
+  assert.ok(conv.badge.includes("1048576 B"));
+});
+
+test("buildDemoM54HealthSnapshot and renderM54HealthHtml render 6-cylinder SVG chart and VANOS/DISA/thermostat", () => {
+  const snap = e85Ui.buildDemoM54HealthSnapshot();
+  assert.equal(snap.cylinders.length, 6);
+  const html = e85Ui.renderM54HealthHtml(snap);
+  assert.ok(html.includes("<svg"));
+  for (let i = 1; i <= 6; i++) {
+    assert.ok(html.includes(`Cyl ${i}`), `Missing Cyl ${i}`);
+  }
+  assert.ok(html.includes("Double-VANOS Position"));
+  assert.ok(html.includes("DISA Intake Flap"));
+  assert.ok(html.includes("Map-Controlled Thermostat"));
+});
+
+test("index.html wires Z4 simulator option, MS45 binary/SP-Daten toolkit, and M54 health panel", () => {
+  const html = fs.readFileSync(path.join(__dirname, "../../index.html"), "utf8");
+  assert.ok(html.includes('value="sim_z4_ms45"'), "Missing sim_z4_ms45 option in index.html");
+  for (const id of [
+    "ms45-bin-inspect-path",
+    "ms45-bin-inspect-btn",
+    "spdaten-in-paths",
+    "spdaten-out-path",
+    "spdaten-layout",
+    "spdaten-inspect-btn",
+    "spdaten-convert-btn",
+    "m54-health-demo-btn",
+    "m54-health-live-btn",
+    "m54-health-body",
+  ]) {
+    assert.ok(html.includes(`id="${id}"`), `Missing #${id} in index.html`);
+  }
+  const mainJs = fs.readFileSync(path.join(__dirname, "../main.js"), "utf8");
+  assert.ok(mainJs.includes('kind === "sim_z4_ms45"'), "Missing sim_z4_ms45 branch in main.js");
+});

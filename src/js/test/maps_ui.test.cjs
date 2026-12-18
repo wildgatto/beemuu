@@ -211,3 +211,15 @@ test("app.css overrides .panel overflow:hidden so Calibration Maps and Logging c
   assert.match(css, /\.panel\.maps-panel\s*\{[^}]*height:\s*auto[^}]*overflow:\s*visible/);
   assert.match(css, /#view-maps,\s*#view-logging\s*\{[^}]*height:\s*auto/);
 });
+
+test("renderSurface3DSvg produces a WebKitGTK-safe inline SVG 3D mesh with rotation support", () => {
+  const { xdf: parsed, stockBin } = mapsUi.buildDemoMs45Fixture();
+  const tbl = parsed.tables[0];
+  const data = xdf.readTable(stockBin, tbl, parsed.header.baseOffset);
+  const svg0 = mapsUi.renderSurface3DSvg(data, tbl.title, "deg", 0);
+  const svg30 = mapsUi.renderSurface3DSvg(data, tbl.title, "deg", 30);
+  assert.match(svg0, /^<svg /);
+  assert.ok(svg0.includes("<polygon "), "Expected filled isometric mesh quads");
+  assert.ok(svg0.includes(tbl.title), "Expected table title in SVG");
+  assert.notEqual(svg0, svg30, "Rotation yaw should change projected SVG geometry");
+});

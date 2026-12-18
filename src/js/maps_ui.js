@@ -367,6 +367,109 @@
     return val.toFixed(d);
   }
 
+  function renderSurface3DSvg(tableData, title, units, yawDeg = 0) {
+    const w = 640;
+    const h = 270;
+    const rows = tableData.rows;
+    const cols = tableData.cols;
+    if (rows < 1 || cols < 1) return "";
+
+    let min = Infinity;
+    let max = -Infinity;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const v = tableData.values[r][c];
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
+    }
+    const span = max - min > 1e-9 ? max - min : 1;
+
+    const rad = ((Number(yawDeg) || 0) * Math.PI) / 180;
+    const cosA = Math.cos(rad);
+    const sinA = Math.sin(rad);
+    const cx = w * 0.5;
+    const cy = h * 0.72;
+    const stepX = Math.min(38, (w * 0.36) / Math.max(1, cols - 1));
+    const stepY = Math.min(32, (w * 0.32) / Math.max(1, rows - 1));
+    const zScale = h * 0.44;
+
+    function project(r, c, val) {
+      const gx = c - (cols - 1) / 2;
+      const gy = r - (rows - 1) / 2;
+      const nx = gx * cosA - gy * sinA;
+      const ny = gx * sinA + gy * cosA;
+      const nz = (val - min) / span;
+      const px = cx + (nx - ny) * stepX;
+      const py = cy + (nx + ny) * (stepY * 0.48) - nz * zScale;
+      return { x: Number(px.toFixed(1)), y: Number(py.toFixed(1)), nz };
+    }
+
+    const parts = [];
+    // Subtle dark surface backdrop so SVG looks crisp in all 4 themes
+    parts.push(`<rect x="0" y="0" width="${w}" height="${h}" rx="6" fill="#0d1117" />`);
+
+    // Base reference grid
+    for (let r = 0; r < rows; r++) {
+      const pts = [];
+      for (let c = 0; c < cols; c++) {
+        const p = project(r, c, min);
+        pts.push(`${p.x},${p.y}`);
+      }
+      parts.push(`<polyline points="${pts.join(" ")}" fill="none" stroke="rgba(160,185,210,0.22)" stroke-width="1" />`);
+    }
+    for (let c = 0; c < cols; c++) {
+      const pts = [];
+      for (let r = 0; r < rows; r++) {
+        const p = project(r, c, min);
+        pts.push(`${p.x},${p.y}`);
+      }
+      parts.push(`<polyline points="${pts.join(" ")}" fill="none" stroke="rgba(160,185,210,0.22)" stroke-width="1" />`);
+    }
+
+    // Painter's-algorithm sorted quads back-to-front by screen Y depth
+    const quads = [];
+    for (let r = 0; r < rows - 1; r++) {
+      for (let c = 0; c < cols - 1; c++) {
+        const v00 = tableData.values[r][c];
+        const v01 = tableData.values[r][c + 1];
+        const v11 = tableData.values[r + 1][c + 1];
+        const v10 = tableData.values[r + 1][c];
+        const p00 = project(r, c, v00);
+        const p01 = project(r, c + 1, v01);
+        const p11 = project(r + 1, c + 1, v11);
+        const p10 = project(r + 1, c, v10);
+        const avg = (v00 + v01 + v11 + v10) / 4;
+        const t = (avg - min) / span;
+        const hue = Math.round(215 - t * 207);
+        const depth = (p00.y + p01.y + p11.y + p10.y) / 4;
+        quads.push({
+          depth,
+          svg: `<polygon points="${p00.x},${p00.y} ${p01.x},${p01.y} ${p11.x},${p11.y} ${p10.x},${p10.y}" fill="hsla(${hue},78%,46%,0.88)" stroke="rgba(255,255,255,0.45)" stroke-width="1" />`,
+        });
+      }
+    }
+    quads.sort((a, b) => a.depth - b.depth);
+    for (const q of quads) parts.push(q.svg);
+
+    // 1D/2D fallback curve if rows === 1 or cols === 1
+    if (rows === 1 || cols === 1) {
+      const pts = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const p = project(r, c, tableData.values[r][c]);
+          pts.push(`${p.x},${p.y}`);
+        }
+      }
+      parts.push(`<polyline points="${pts.join(" ")}" fill="none" stroke="#ff9d2e" stroke-width="2.5" />`);
+    }
+
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const label = `${esc(title || "3D Surface")} (${formatNumber(min, 2)} – ${formatNumber(max, 2)}${units ? " " + esc(units) : ""})`;
+    parts.push(`<text x="14" y="22" fill="#e6edf3" font-size="12" font-family="monospace">${label}</text>`);
+    return `<svg class="maps-surface-svg" viewBox="0 0 ${w} ${h}" width="100%" height="${h}" role="img" aria-label="${label}">${parts.join("")}</svg>`;
+  }
+
   function renderSurface3D(canvas, tableData, title, units) {
     if (!canvas || !canvas.getContext) return;
     const ctx = canvas.getContext("2d");
@@ -777,13 +880,35 @@
         wrap.appendChild(tableEl);
         host.appendChild(wrap);
 
-        // 3D Isometric Surface Canvas
-        const canvas = document.createElement("canvas");
-        canvas.className = "maps-surface-canvas";
-        canvas.width = 620;
-        canvas.height = 260;
-        host.appendChild(canvas);
-        renderSurface3D(canvas, workData, tbl.title, units);
+        // 3D Isometric Surface (Inline SVG — WebKitGTK/Wayland safe) + Rotation Slider
+        const surfBox = document.createElement("div");
+        surfBox.className = "maps-surface-box";
+        const surfCtrl = document.createElement("div");
+        surfCtrl.className = "maps-fingerprint-row";
+        surfCtrl.style.margin = "10px 0 6px";
+        const yawLabel = document.createElement("label");
+        yawLabel.className = "muted";
+        yawLabel.textContent = "3D Surface Angle:";
+        const yawRange = document.createElement("input");
+        yawRange.type = "range";
+        yawRange.min = "-45";
+        yawRange.max = "45";
+        yawRange.value = String(state.surfaceYaw || 0);
+        yawRange.setAttribute("aria-label", "3D surface rotation angle");
+        const yawReadout = document.createElement("span");
+        yawReadout.className = "muted";
+        yawReadout.textContent = `${state.surfaceYaw || 0}°`;
+        surfCtrl.append(yawLabel, yawRange, yawReadout);
+
+        const svgHost = document.createElement("div");
+        svgHost.innerHTML = renderSurface3DSvg(workData, tbl.title, units, state.surfaceYaw || 0);
+        yawRange.addEventListener("input", () => {
+          state.surfaceYaw = Number(yawRange.value);
+          yawReadout.textContent = `${state.surfaceYaw}°`;
+          svgHost.innerHTML = renderSurface3DSvg(workData, tbl.title, units, state.surfaceYaw);
+        });
+        surfBox.append(surfCtrl, svgHost);
+        host.appendChild(surfBox);
 
         hdr.querySelector("#maps-cell-plus").addEventListener("click", () => {
           const { r, c } = state.selectedCell;
@@ -1270,6 +1395,7 @@
     formatAuditLog,
     parseDefinitionXml,
     renderSurface3D,
+    renderSurface3DSvg,
     initMapsUi,
   };
 });

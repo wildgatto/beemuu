@@ -490,6 +490,7 @@ function connConfig() {
     // a typed address connects directly with zero behavior change.
     return { kind: "enet", addr, auto_discover: addr === "" };
   }
+  if (kind === "sim_z4_ms45") return { kind: "sim_z4_ms45" };
   return { kind: "sim" };
 }
 
