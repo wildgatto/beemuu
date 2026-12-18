@@ -31,7 +31,7 @@ Items tagged **`[offline-ready]`** can be implemented and unit-tested without co
 - [ ] **WOT Pull & Virtual Dyno Tracker** `[offline-ready]` — Auto-detect repeatable 2nd/3rd gear WOT pulls (e.g., 2,500–6,500 RPM) for consistent before/after tune comparisons.
 
 ### Milestone 5: Map Editing, XDF Support & Tune Management
-- [ ] **TunerPro `.xdf` Parser** `[offline-ready]` — Parse community ms4x.net MS45.0/MS45.1 `.xdf` files directly in Rust/JS instead of hardcoding map offsets per software version.
+- [x] **TunerPro `.xdf` Parser** `[offline-ready]` — Parse community ms4x.net MS45.0/MS45.1 `.xdf` files directly in Rust/JS instead of hardcoding map offsets per software version.
 - [ ] **2D/3D Table & Scalar Editor** `[offline-ready]` — Edit fuel/MAF/lambda tables, base & VANOS-indexed ignition timing, VANOS cam targets, rev/speed limiters, pedal-to-torque (Sport button) curve, overrun/burble settings, and cold-start/SAP/readiness flags.
 - [ ] **Tune Diff & Version Manager** `[offline-ready]` — Side-by-side binary/table diff against your verified stock backup, tune notes/tags, and one-click revert to stock.
 
