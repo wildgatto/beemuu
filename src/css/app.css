@@ -1993,13 +1993,19 @@ kbd {
   background: var(--surface-sub); border: 1px solid var(--border);
   border-radius: 6px; padding: 14px; display: flex; flex-direction: column; gap: 10px;
 }
-.maps-preflight-row, .maps-vault-controls {
+.maps-preflight-row, .maps-fingerprint-row, .maps-vault-controls {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
 }
 .maps-preflight-row input[type="text"] {
   width: 170px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 3px;
   background: var(--input-bg); color: var(--text); font-size: 13px;
 }
+.maps-fingerprint-details {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 4px; padding: 8px 10px; font-size: 13px;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.maps-fp-line { margin: 0; font-family: monospace; }
 .maps-vault-table {
   width: 100%; border-collapse: collapse; font-size: 13px;
 }

@@ -2,6 +2,7 @@
 //! translates negative response codes. Works over any `Transport`.
 
 pub mod backup;
+pub mod fingerprint;
 pub mod security;
 
 use crate::transport::{Transport, TransportError};
@@ -78,7 +79,7 @@ pub fn nrc_from_error(msg: &str) -> Option<(u8, u8)> {
 }
 
 /// Send a request; map negative responses (7F sid nrc) to readable errors.
-fn service(t: &mut dyn Transport, target: u8, req: &[u8]) -> PResult<Vec<u8>> {
+pub(crate) fn service(t: &mut dyn Transport, target: u8, req: &[u8]) -> PResult<Vec<u8>> {
     let resp = t
         .request(target, req)
         .map_err(|e: TransportError| e.to_string())?;

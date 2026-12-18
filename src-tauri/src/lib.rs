@@ -80,6 +80,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::list_ports,
             commands::kdcan_preflight,
+            commands::read_dme_fingerprint,
             commands::dump_ecu_memory,
             commands::list_flash_backups,
             commands::verify_flash_backup,

@@ -478,6 +478,25 @@ impl Transport for SimTransport {
                 ecu.dtcs.clear();
                 Ok(vec![0x54])
             }
+            [0x1A, 0x86] => {
+                if target == 0x12 {
+                    let mut r = vec![0x5A, 0x86];
+                    r.extend_from_slice(b"SIEMENS MS45.0 5WK93022 HW:7548769 SW:4560");
+                    Ok(r)
+                } else {
+                    Ok(vec![0x7F, 0x1A, 0x12])
+                }
+            }
+            [0x1A, 0x87] => {
+                if target == 0x12 {
+                    let mut r = vec![0x5A, 0x87];
+                    r.extend_from_slice(b"VIN:WBAVA31050NL12345 ZB:7561504 DATE:20050314 DEALER:01234");
+                    Ok(r)
+                } else {
+                    Ok(vec![0x7F, 0x1A, 0x12])
+                }
+            }
+            [0x1A, 0x88 | 0x89] => Ok(vec![0x7F, 0x1A, 0x12]),
             [0x1A, 0x90] => {
                 // KWP readEcuIdentification option 0x90: VIN (E-series).
                 // DME and CAS both own a copy — except in KwpCas mode, where

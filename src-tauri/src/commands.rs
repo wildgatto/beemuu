@@ -57,6 +57,17 @@ pub async fn kdcan_preflight(port: String) -> transport::kdcan::KdcanPreflight {
     transport::kdcan::preflight_check(&port)
 }
 
+/// Read-only DME fingerprint & calibration identification (KWP 1A 80/86/87/90).
+/// Detects ZB/HW/SW versions, UIF history, and MS45.0 (narrowband) vs MS45.1 (wideband).
+#[tauri::command]
+pub async fn read_dme_fingerprint(
+    state: tauri::State<'_, AppState>,
+    target: Option<u8>,
+) -> Result<protocol::fingerprint::DmeFingerprint, String> {
+    let addr = target.unwrap_or(0x12);
+    with_transport(&state, |t| protocol::fingerprint::read_dme_fingerprint(t, addr))
+}
+
 /// Read-only KWP2000 `0x23` memory dump saved straight into the immutable
 /// SHA-256 flash backup vault (`~/beeemuu-exports/flash-vault`).
 #[tauri::command]

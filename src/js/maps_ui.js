@@ -238,6 +238,53 @@
     return { ok: false, text: detail, fixCommand: rep.fix_command || null };
   }
 
+  function formatDmeFingerprint(fp) {
+    if (!fp) {
+      return {
+        ok: false,
+        badge: "No DME fingerprint returned.",
+        summaryLines: [],
+        uifLines: [],
+        warnings: [],
+      };
+    }
+    const variant = fp.variant_label || fp.variant || "Unknown";
+    const o2 = fp.o2_sensor_type ? ` — ${fp.o2_sensor_type}` : "";
+    const conf = fp.confidence ? ` (${fp.confidence} confidence)` : "";
+    const isMs450 = fp.variant === "ms450";
+    const warnings = Array.isArray(fp.warnings) ? fp.warnings.slice() : [];
+    const ok = isMs450 && warnings.length === 0;
+    const summaryLines = [];
+    if (fp.zb_number) summaryLines.push(`ZB: ${fp.zb_number}`);
+    if (fp.hw_number) summaryLines.push(`HW: ${fp.hw_number}`);
+    if (fp.sw_version) summaryLines.push(`SW: ${fp.sw_version}`);
+    if (fp.siemens_id) summaryLines.push(`Siemens: ${fp.siemens_id}`);
+    if (fp.vin) summaryLines.push(`VIN: ${fp.vin}`);
+    if (fp.expected_full_size_bytes && fp.expected_cal_size_bytes) {
+      summaryLines.push(
+        `Layout: ${Math.round(fp.expected_full_size_bytes / 1024)} KB full / ${Math.round(fp.expected_cal_size_bytes / 1024)} KB cal`
+      );
+    }
+    const uifLines = Array.isArray(fp.uif_history)
+      ? fp.uif_history.map((u) => {
+          const slotHex = typeof u.slot === "number" ? `0x${u.slot.toString(16).toUpperCase()}` : "UIF";
+          const parts = [slotHex];
+          if (u.zb_number) parts.push(`ZB ${u.zb_number}`);
+          if (u.programming_date) parts.push(u.programming_date);
+          if (u.vin) parts.push(`VIN ${u.vin}`);
+          if (u.dealer_or_tester) parts.push(`Dealer ${u.dealer_or_tester}`);
+          return parts.join(" · ");
+        })
+      : [];
+    return {
+      ok,
+      badge: `${variant}${o2}${conf}`,
+      summaryLines,
+      uifLines,
+      warnings,
+    };
+  }
+
   function formatNumber(val, decimals) {
     if (!Number.isFinite(val)) return String(val);
     const d = Math.max(0, Math.min(6, Number.isFinite(decimals) ? decimals : 2));
@@ -872,6 +919,59 @@
       }
     });
 
+    $id("maps-fingerprint-btn")?.addEventListener("click", async () => {
+      const badgeEl = $id("maps-fingerprint-badge");
+      const detailsEl = $id("maps-fingerprint-details");
+      const btn = $id("maps-fingerprint-btn");
+      if (!tauriInvoke) {
+        if (badgeEl) badgeEl.textContent = "DME fingerprinting requires the BeeEmUu desktop runtime.";
+        return;
+      }
+      if (btn) btn.disabled = true;
+      if (badgeEl) {
+        badgeEl.className = "muted";
+        badgeEl.textContent = "Reading DME identification (KWP 1A 80/86/87/90, read-only)…";
+      }
+      try {
+        const fp = await tauriInvoke("read_dme_fingerprint", { target: 0x12 });
+        const fmt = formatDmeFingerprint(fp);
+        if (badgeEl) {
+          badgeEl.className = fmt.ok ? "maps-badge-ok" : "maps-badge-warn";
+          badgeEl.textContent = fmt.badge;
+        }
+        if (detailsEl) {
+          detailsEl.innerHTML = "";
+          if (fmt.summaryLines.length) {
+            const p = document.createElement("p");
+            p.className = "maps-fp-line";
+            p.textContent = fmt.summaryLines.join(" | ");
+            detailsEl.appendChild(p);
+          }
+          if (fmt.uifLines.length) {
+            const p = document.createElement("p");
+            p.className = "maps-fp-line muted";
+            p.textContent = `UIF history (${fmt.uifLines.length}): ${fmt.uifLines.join(" ; ")}`;
+            detailsEl.appendChild(p);
+          }
+          for (const w of fmt.warnings) {
+            const p = document.createElement("p");
+            p.className = "maps-badge-warn";
+            p.textContent = `⚠ ${w}`;
+            detailsEl.appendChild(p);
+          }
+          detailsEl.hidden = false;
+        }
+      } catch (err) {
+        if (badgeEl) {
+          badgeEl.className = "maps-badge-warn";
+          badgeEl.textContent = `Fingerprint error: ${err}`;
+        }
+        if (detailsEl) detailsEl.hidden = true;
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    });
+
     $id("maps-dump-btn")?.addEventListener("click", async () => {
       if (!tauriInvoke) {
         setVaultStatus("ECU dump requires the BeeEmUu desktop runtime.");
@@ -913,6 +1013,7 @@
     formatNumber,
     DUMP_PRESETS,
     formatPreflightSummary,
+    formatDmeFingerprint,
     renderSurface3D,
     initMapsUi,
   };

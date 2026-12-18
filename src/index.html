@@ -132,6 +132,11 @@
                 <button id="maps-preflight-btn" class="btn btn-small" type="button">Check Cable</button>
                 <span id="maps-preflight-result" class="muted" role="status" aria-live="polite"></span>
               </div>
+              <div class="maps-fingerprint-row">
+                <button id="maps-fingerprint-btn" class="btn btn-small" type="button">Identify DME (Read-Only)</button>
+                <span id="maps-fingerprint-badge" class="muted" role="status" aria-live="polite">Detect MS45.0 vs MS45.1, ZB/HW/SW &amp; UIF history before dumping.</span>
+              </div>
+              <div id="maps-fingerprint-details" class="maps-fingerprint-details" hidden></div>
               <div class="maps-vault-controls">
                 <select id="maps-dump-preset" aria-label="Read-only memory dump preset">
                   <option value="ms45_partial_128k">MS45 Partial Calibration (128 KB @ 0x080000)</option>

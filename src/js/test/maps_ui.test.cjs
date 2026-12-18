@@ -74,3 +74,46 @@ test("index.html wires preflight and backup vault controls inside view-maps", ()
   assert.match(html, /id="maps-dump-btn"/);
   assert.match(html, /id="maps-vault-list"/);
 });
+
+test("formatDmeFingerprint summarizes MS45.0 vs MS45.1, UIF history, and warnings", () => {
+  const ms450 = mapsUi.formatDmeFingerprint({
+    variant: "ms450",
+    variant_label: "MS45.0",
+    o2_sensor_type: "Narrowband (MS45.0)",
+    confidence: "high",
+    zb_number: "7561504",
+    hw_number: "7548769",
+    sw_version: "4560",
+    siemens_id: "5WK93022",
+    vin: "4USBT33525L000001",
+    expected_full_size_bytes: 1048576,
+    expected_cal_size_bytes: 131072,
+    uif_history: [
+      { slot: 0x87, zb_number: "7561504", programming_date: "2005-03-14", vin: "L000001", dealer_or_tester: "012345" },
+    ],
+    warnings: [],
+  });
+  assert.equal(ms450.ok, true);
+  assert.match(ms450.badge, /MS45\.0/);
+  assert.match(ms450.summaryLines.join(" "), /ZB: 7561504/);
+  assert.match(ms450.summaryLines.join(" "), /1024 KB full \/ 128 KB cal/);
+  assert.equal(ms450.uifLines.length, 1);
+  assert.match(ms450.uifLines[0], /0x87/);
+
+  const ms451 = mapsUi.formatDmeFingerprint({
+    variant: "ms451",
+    variant_label: "MS45.1",
+    o2_sensor_type: "Wideband (MS45.1)",
+    confidence: "high",
+    warnings: ["MS45.1 (wideband O2) detected"],
+  });
+  assert.equal(ms451.ok, false);
+  assert.equal(ms451.warnings.length, 1);
+});
+
+test("index.html wires DME fingerprinting controls inside view-maps", () => {
+  const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
+  assert.match(html, /id="maps-fingerprint-btn"/);
+  assert.match(html, /id="maps-fingerprint-badge"/);
+  assert.match(html, /id="maps-fingerprint-details"/);
+});
