@@ -1,0 +1,41 @@
+# Maintainer: Greg Lee
+# Arch Linux / CachyOS PKGBUILD for BeeEmUu (packaged from prebuilt Tauri binary + community/)
+pkgname=beeemuu
+pkgver=${BEEEMUU_PKGVER:-6.1.0}
+pkgrel=1
+pkgdesc="Independent OBD2 diagnostic & E85/MS45 tuning dashboard for BMW vehicles"
+arch=('x86_64')
+url="https://github.com/wildgatto/beemuu"
+license=('GPL-3.0-or-later')
+depends=('webkit2gtk-4.1' 'gtk3' 'libappindicator-gtk3' 'librsvg' 'openssl' 'systemd-libs')
+options=('!debug')
+
+package() {
+  local src_root="${BEEEMUU_SRC:-/src}"
+  local bin_path="${BEEEMUU_BIN:-/target-arch/release/beeemuu}"
+
+  install -Dm755 "${bin_path}" "${pkgdir}/usr/bin/beeemuu"
+
+  # Bundle community/ profiles (including m54_ms45.toml) where community.rs resolves them
+  install -dm755 "${pkgdir}/usr/lib/BeeEmUu"
+  cp -r "${src_root}/community" "${pkgdir}/usr/lib/BeeEmUu/community"
+
+  # Icons
+  install -Dm644 "${src_root}/src-tauri/icons/32x32.png" \
+    "${pkgdir}/usr/share/icons/hicolor/32x32/apps/beeemuu.png"
+  install -Dm644 "${src_root}/src-tauri/icons/128x128.png" \
+    "${pkgdir}/usr/share/icons/hicolor/128x128/apps/beeemuu.png"
+
+  # Desktop entry
+  install -dm755 "${pkgdir}/usr/share/applications"
+  cat > "${pkgdir}/usr/share/applications/BeeEmUu.desktop" <<'DESKTOP'
+[Desktop Entry]
+Name=BeeEmUu
+Comment=BMW Diagnostics and Tuning Dashboard
+Exec=/usr/bin/beeemuu
+Icon=beeemuu
+Terminal=false
+Type=Application
+Categories=Utility;Development;
+DESKTOP
+}

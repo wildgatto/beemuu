@@ -1,0 +1,167 @@
+#!/usr/bin/env bash
+# Unified multi-distro package builder for BeeEmUu on an Ubuntu build server.
+# Builds isolated native packages for Ubuntu (.deb), AppImage, Fedora (.rpm),
+# and CachyOS / Arch (.pkg.tar.zst) into dist/<target>/.
+#
+# Usage:
+#   ./scripts/build-packages.sh --all
+#   ./scripts/build-packages.sh --targets ubuntu,fedora,cachyos,appimage
+#   ./scripts/build-packages.sh --targets fedora,cachyos --fedora 45 --skip-tests
+
+set -euo pipefail
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+TARGETS="ubuntu,fedora,cachyos,appimage"
+FEDORA_VERSION="${FEDORA_VERSION:-45}"
+REBUILD_IMAGE=0
+SKIP_TESTS=0
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --all)
+      TARGETS="ubuntu,fedora,cachyos,appimage"
+      shift
+      ;;
+    --targets)
+      TARGETS="$2"
+      shift 2
+      ;;
+    --fedora)
+      FEDORA_VERSION="$2"
+      shift 2
+      ;;
+    --rebuild-image)
+      REBUILD_IMAGE=1
+      shift
+      ;;
+    --skip-tests)
+      SKIP_TESTS=1
+      shift
+      ;;
+    -h|--help)
+      sed -n '2,10p' "$0"
+      exit 0
+      ;;
+    *)
+      echo "Unknown option: $1" >&2
+      exit 1
+      ;;
+  esac
+done
+
+detect_runtime() {
+  if [[ -n "${CONTAINER_RUNTIME:-}" ]]; then
+    echo "$CONTAINER_RUNTIME"
+  elif command -v podman >/dev/null 2>&1; then
+    echo "podman"
+  elif command -v docker >/dev/null 2>&1; then
+    echo "docker"
+  else
+    echo ""
+  fi
+}
+
+build_ubuntu_deb() {
+  echo "=== [ubuntu] Building native .deb ==="
+  mkdir -p "${REPO_ROOT}/dist/ubuntu"
+  cd "${REPO_ROOT}"
+  if [[ "${SKIP_TESTS}" -eq 0 ]]; then
+    cargo test --manifest-path src-tauri/Cargo.toml
+    npm run test:js
+  fi
+  npm run tauri build -- --bundles deb --config '{"bundle":{"createUpdaterArtifacts":false}}'
+  cp -f src-tauri/target/release/bundle/deb/*.deb "${REPO_ROOT}/dist/ubuntu/"
+}
+
+build_appimage() {
+  echo "=== [appimage] Building portable .AppImage ==="
+  mkdir -p "${REPO_ROOT}/dist/appimage"
+  cd "${REPO_ROOT}"
+  NO_STRIP=true npm run tauri build -- --bundles appimage --config '{"bundle":{"createUpdaterArtifacts":false}}'
+  cp -f src-tauri/target/release/bundle/appimage/*.AppImage "${REPO_ROOT}/dist/appimage/"
+}
+
+build_fedora_rpm() {
+  echo "=== [fedora] Building native Fedora ${FEDORA_VERSION} .rpm ==="
+  local flags=(--fedora "${FEDORA_VERSION}")
+  [[ "${REBUILD_IMAGE}" -eq 1 ]] && flags+=(--rebuild-image)
+  [[ "${SKIP_TESTS}" -eq 1 ]] && flags+=(--skip-tests)
+  "${REPO_ROOT}/scripts/build-fedora-rpm.sh" "${flags[@]}"
+}
+
+build_arch_pkg() {
+  echo "=== [cachyos/arch] Building native .pkg.tar.zst ==="
+  local runtime
+  runtime="$(detect_runtime)"
+  if [[ -z "${runtime}" ]]; then
+    echo "Error: podman or docker required for Arch/CachyOS container build." >&2
+    exit 1
+  fi
+
+  local image_tag="beemuu-arch-pkg:latest"
+  mkdir -p "${REPO_ROOT}/dist/arch"
+
+  if [[ "${REBUILD_IMAGE}" -eq 1 ]] || ! "${runtime}" image inspect "${image_tag}" >/dev/null 2>&1; then
+    echo "==> Building Arch/CachyOS builder image (${image_tag}) with ${runtime}..."
+    "${runtime}" build -f "${REPO_ROOT}/scripts/Dockerfile.arch-pkg" -t "${image_tag}" "${REPO_ROOT}/scripts"
+  fi
+
+  local mount_opt="rw"
+  [[ "${runtime}" == "podman" ]] && mount_opt="rw,Z"
+
+  "${runtime}" run --rm \
+    -v "${REPO_ROOT}:/src:${mount_opt}" \
+    -v "beemuu-arch-cargo:/home/builder/.cargo/registry" \
+    -v "beemuu-arch-target:/target-arch" \
+    -e "CARGO_TARGET_DIR=/target-arch" \
+    -e "SKIP_TESTS=${SKIP_TESTS}" \
+    "${image_tag}" \
+    bash -euo pipefail -c '
+      cd /src
+      if [[ ! -d node_modules ]]; then
+        npm install
+      fi
+      if [[ "${SKIP_TESTS}" != "1" ]]; then
+        cargo test --manifest-path src-tauri/Cargo.toml
+        npm run test:js
+      fi
+      npm run build:auto-update
+      cargo build --release --manifest-path src-tauri/Cargo.toml
+      PKGVER="$(node -e "console.log(require(\"./src-tauri/tauri.conf.json\").version)")"
+      WORKDIR="$(mktemp -d)"
+      cp /src/scripts/PKGBUILD.arch "${WORKDIR}/PKGBUILD"
+      cd "${WORKDIR}"
+      BEEEMUU_PKGVER="${PKGVER}" BEEEMUU_SRC="/src" BEEEMUU_BIN="/target-arch/release/beeemuu" makepkg -f --noconfirm
+      cp -f "${WORKDIR}"/beeemuu-*.pkg.tar.zst /src/dist/arch/
+      rm -rf "${WORKDIR}"
+    '
+}
+
+IFS=',' read -r -a TARGET_LIST <<< "${TARGETS}"
+for raw in "${TARGET_LIST[@]}"; do
+  t="$(echo "${raw}" | tr '[:upper:]' '[:lower:]' | xargs)"
+  case "${t}" in
+    ubuntu|deb)
+      build_ubuntu_deb
+      ;;
+    appimage)
+      build_appimage
+      ;;
+    fedora|rpm)
+      build_fedora_rpm
+      ;;
+    cachyos|arch|pkg)
+      build_arch_pkg
+      ;;
+    "")
+      ;;
+    *)
+      echo "Unknown target: ${t} (valid: ubuntu, fedora, cachyos/arch, appimage)" >&2
+      exit 1
+      ;;
+  esac
+done
+
+echo ""
+echo "==> Build summary (dist/):"
+find "${REPO_ROOT}/dist" -maxdepth 2 -type f -exec ls -lh {} +
