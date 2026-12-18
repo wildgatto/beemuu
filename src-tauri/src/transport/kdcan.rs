@@ -60,6 +60,14 @@ const DEFAULT_RESPONSE_DEADLINE: Duration = Duration::from_millis(1000);
 /// it to 3 seconds matches what every other KWP tool does.
 const SLOW_RESPONSE_DEADLINE: Duration = Duration::from_millis(3000);
 
+/// Additional wait window granted whenever an ECU replies with NRC 0x78
+/// (requestCorrectlyReceived-ResponsePending), e.g. during flash erase or
+/// long routine execution on MS45 / E-series DMEs.
+const RESPONSE_PENDING_EXTENSION: Duration = Duration::from_millis(5000);
+
+/// Maximum consecutive NRC 0x78 frames before treating the request as timed out.
+const MAX_RESPONSE_PENDING: usize = 12;
+
 /// KWP2000 target addresses that are known to need a longer response deadline
 /// on real E-series cars. Add new entries here as more slow modules are
 /// discovered — but only after a real-car timeout on the default 1 s.
@@ -258,8 +266,15 @@ impl KdcanTransport {
         Ok(resp[start..resp.len() - 1].to_vec())
     }
 
+    /// True if `payload` is KWP/UDS Negative Response with NRC 0x78
+    /// (requestCorrectlyReceived-ResponsePending).
+    fn is_response_pending(payload: &[u8]) -> bool {
+        payload.len() >= 3 && payload[0] == 0x7F && payload[2] == 0x78
+    }
+
     fn read_frame(&mut self, deadline: Instant) -> Result<Vec<u8>> {
-        let mut buf = vec![0u8; 256];
+        // Extended KWP frames can carry 255 payload bytes + 5 framing bytes (260).
+        let mut buf = vec![0u8; 264];
         let mut pos = 0;
         while Instant::now() < deadline {
             if let Some(need) = Self::expected_frame_len(&buf[..pos]) {
@@ -314,11 +329,23 @@ impl Transport for KdcanTransport {
         // SLOW_RESPONSE_DEADLINE so E-series first-fault-reads don't spuriously
         // time out. See `deadline_for` and `DEFAULT_RESPONSE_DEADLINE` /
         // `SLOW_RESPONSE_DEADLINE` at the top of the file.
-        let deadline = Instant::now() + Self::resolve_deadline(&self.slow_modules, target);
+        let mut deadline = Instant::now() + Self::resolve_deadline(&self.slow_modules, target);
         let mut echo = vec![0u8; frame.len()];
         self.read_exact_timeout(&mut echo, deadline)?;
-        let resp = self.read_frame(deadline)?;
-        Self::payload_from_frame(&resp)
+        let mut pending_count = 0usize;
+        loop {
+            let resp = self.read_frame(deadline)?;
+            let parsed = Self::payload_from_frame(&resp)?;
+            if Self::is_response_pending(&parsed) {
+                pending_count += 1;
+                if pending_count > MAX_RESPONSE_PENDING {
+                    return Err(TransportError::Timeout);
+                }
+                deadline = Instant::now() + RESPONSE_PENDING_EXTENSION;
+                continue;
+            }
+            return Ok(parsed);
+        }
     }
 
     fn disconnect(&mut self) {}
@@ -437,5 +464,14 @@ mod tests {
         resp.push(cs);
         assert_eq!(KdcanTransport::payload_from_frame(&resp).unwrap(), vec![0x5A, 0x80]);
         assert!(KdcanTransport::payload_from_frame(&frame[..2]).is_err());
+    }
+
+    #[test]
+    fn is_response_pending_matches_7f_xx_78() {
+        assert!(KdcanTransport::is_response_pending(&[0x7F, 0x31, 0x78]));
+        assert!(KdcanTransport::is_response_pending(&[0x7F, 0x36, 0x78]));
+        assert!(!KdcanTransport::is_response_pending(&[0x7F, 0x31, 0x33]));
+        assert!(!KdcanTransport::is_response_pending(&[0x71, 0x01, 0x78]));
+        assert!(!KdcanTransport::is_response_pending(&[0x7F, 0x31]));
     }
 }

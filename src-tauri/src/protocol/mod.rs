@@ -360,6 +360,121 @@ pub fn routine(t: &mut dyn Transport, target: u8, sub: u8, rid: u16) -> PResult<
     }
 }
 
+/// KWP2000 readMemoryByAddress (23 <addr:3> <size:1>) -> 63 <data...>.
+///
+/// Read-only memory access used for dumping MS45 RAM/flash regions over K-Line.
+/// `addr` must fit in 24 bits (`<= 0x00FF_FFFF`) and `size` must be non-zero.
+pub fn read_memory(t: &mut dyn Transport, target: u8, addr: u32, size: u8) -> PResult<Vec<u8>> {
+    if addr > 0x00FF_FFFF {
+        return Err(format!("24-bit KWP address out of range: 0x{addr:08X}"));
+    }
+    if size == 0 {
+        return Err("read_memory size must be > 0".into());
+    }
+    let a = addr.to_be_bytes();
+    let resp = service(t, target, &[0x23, a[1], a[2], a[3], size])?;
+    if resp.first() == Some(&0x63) {
+        Ok(resp[1..].to_vec())
+    } else {
+        Err(format!("Unexpected readMemory response: {:02X?}", resp))
+    }
+}
+
+/// KWP2000 requestDownload (34 <addr:3> <data_format:1> <size:3>) -> 74 <max_block_len...>.
+///
+/// Initiates a download sequence into ECU memory. Returns the ECU-reported
+/// maximum block length (1- or 2-byte big-endian) when present, or 0 if omitted.
+pub fn request_download(
+    t: &mut dyn Transport,
+    target: u8,
+    addr: u32,
+    size: u32,
+    data_format: u8,
+) -> PResult<usize> {
+    if addr > 0x00FF_FFFF {
+        return Err(format!("24-bit KWP address out of range: 0x{addr:08X}"));
+    }
+    if size == 0 || size > 0x00FF_FFFF {
+        return Err(format!("24-bit KWP transfer size out of range: 0x{size:08X}"));
+    }
+    let a = addr.to_be_bytes();
+    let s = size.to_be_bytes();
+    let resp = service(
+        t,
+        target,
+        &[0x34, a[1], a[2], a[3], data_format, s[1], s[2], s[3]],
+    )?;
+    if resp.first() != Some(&0x74) {
+        return Err(format!("Unexpected requestDownload response: {:02X?}", resp));
+    }
+    let max_len = match resp.len() {
+        1 => 0,
+        2 => resp[1] as usize,
+        _ => u16::from_be_bytes([resp[1], resp[2]]) as usize,
+    };
+    Ok(max_len)
+}
+
+/// KWP2000 transferData (36 <block_seq> <data...>) -> 76 ...
+pub fn transfer_data(
+    t: &mut dyn Transport,
+    target: u8,
+    block_seq: u8,
+    data: &[u8],
+) -> PResult<Vec<u8>> {
+    if data.is_empty() {
+        return Err("transfer_data payload must not be empty".into());
+    }
+    let mut req = Vec::with_capacity(2 + data.len());
+    req.push(0x36);
+    req.push(block_seq);
+    req.extend_from_slice(data);
+    let resp = service(t, target, &req)?;
+    if resp.first() == Some(&0x76) {
+        Ok(resp[1..].to_vec())
+    } else {
+        Err(format!("Unexpected transferData response: {:02X?}", resp))
+    }
+}
+
+/// KWP2000 requestTransferExit (37) -> 77 ...
+pub fn request_transfer_exit(t: &mut dyn Transport, target: u8) -> PResult<Vec<u8>> {
+    let resp = service(t, target, &[0x37])?;
+    if resp.first() == Some(&0x77) {
+        Ok(resp[1..].to_vec())
+    } else {
+        Err(format!("Unexpected requestTransferExit response: {:02X?}", resp))
+    }
+}
+
+/// KWP2000/UDS ecuReset (11 <reset_type>) -> 51 ...
+pub fn ecu_reset(t: &mut dyn Transport, target: u8, reset_type: u8) -> PResult<()> {
+    let resp = service(t, target, &[0x11, reset_type])?;
+    if resp.first() == Some(&0x51) {
+        Ok(())
+    } else {
+        Err(format!("Unexpected ecuReset response: {:02X?}", resp))
+    }
+}
+
+/// Pre-flash battery voltage safety gate.
+///
+/// Reads OBD-II Mode 01 PID 0x42 (control module voltage, mV) from `target`
+/// and fails if the voltage is below `min_volts` (e.g. 12.5 V).
+pub fn check_flash_voltage(t: &mut dyn Transport, target: u8, min_volts: f64) -> PResult<f64> {
+    let raw = read_obd_pid(t, target, 0x42)?;
+    if raw.len() < 2 {
+        return Err(format!("Short voltage response: {:02X?}", raw));
+    }
+    let volts = u16::from_be_bytes([raw[0], raw[1]]) as f64 / 1000.0;
+    if volts < min_volts {
+        return Err(format!(
+            "Battery voltage too low for flashing: {volts:.2} V (minimum {min_volts:.2} V)"
+        ));
+    }
+    Ok(volts)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -477,6 +592,43 @@ mod tests {
     // Pinned by tests so a future format tweak (e.g. adding a query
     // label) trips the parser tests instead of silently breaking
     // every caller that depends on the (sid, nrc) tuple.
+
+    #[test]
+    fn read_memory_returns_bytes_and_validates_bounds() {
+        let mut t = ScriptedTransport::new(vec![vec![0x63, 0xDE, 0xAD, 0xBE, 0xEF]]);
+        let data = read_memory(&mut t, 0x12, 0x0010_0000, 4).unwrap();
+        assert_eq!(data, vec![0xDE, 0xAD, 0xBE, 0xEF]);
+        assert!(read_memory(&mut t, 0x12, 0x0100_0000, 4).is_err());
+        assert!(read_memory(&mut t, 0x12, 0x0010_0000, 0).is_err());
+    }
+
+    #[test]
+    fn flash_transfer_sequence_roundtrips() {
+        let mut t = ScriptedTransport::new(vec![
+            vec![0x74, 0x00, 0xF0], // requestDownload -> max_block = 240
+            vec![0x76, 0x01],       // transferData ack
+            vec![0x77],             // requestTransferExit ack
+            vec![0x51, 0x01],       // ecuReset ack
+        ]);
+        let max_block = request_download(&mut t, 0x12, 0x0008_0000, 0x0002_0000, 0x00).unwrap();
+        assert_eq!(max_block, 240);
+        assert_eq!(transfer_data(&mut t, 0x12, 1, &[0xAA, 0xBB]).unwrap(), vec![0x01]);
+        assert!(request_transfer_exit(&mut t, 0x12).unwrap().is_empty());
+        ecu_reset(&mut t, 0x12, 0x01).unwrap();
+    }
+
+    #[test]
+    fn check_flash_voltage_enforces_minimum() {
+        // 13.200 V = 0x3390 -> passes 12.5 V gate
+        let mut ok_t = ScriptedTransport::new(vec![obd_resp(0x42, &[0x33, 0x90])]);
+        let v = check_flash_voltage(&mut ok_t, 0x12, 12.5).unwrap();
+        assert!((v - 13.2).abs() < 0.001);
+
+        // 11.800 V = 0x2E18 -> rejected by 12.5 V gate
+        let mut low_t = ScriptedTransport::new(vec![obd_resp(0x42, &[0x2E, 0x18])]);
+        let err = check_flash_voltage(&mut low_t, 0x12, 12.5).unwrap_err();
+        assert!(err.contains("too low"), "unexpected error: {err}");
+    }
 
     #[test]
     fn nrc_from_error_extracts_service_and_nrc() {

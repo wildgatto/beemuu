@@ -613,6 +613,56 @@
           "query": "obd:1F",
           "target": 18,
           "unit": "s"
+        },
+        {
+          "decode": "timing_u8",
+          "id": "timing_adv",
+          "label": "Ignition timing advance",
+          "max": 60.0,
+          "min": -20.0,
+          "query": "obd:0E",
+          "target": 18,
+          "unit": "°"
+        },
+        {
+          "decode": "fuel_trim_u8",
+          "id": "stft_b1",
+          "label": "Short-term fuel trim (Bank 1)",
+          "max": 25.0,
+          "min": -25.0,
+          "query": "obd:06",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "fuel_trim_u8",
+          "id": "ltft_b1",
+          "label": "Long-term fuel trim (Bank 1)",
+          "max": 25.0,
+          "min": -25.0,
+          "query": "obd:07",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "fuel_trim_u8",
+          "id": "stft_b2",
+          "label": "Short-term fuel trim (Bank 2)",
+          "max": 25.0,
+          "min": -25.0,
+          "query": "obd:08",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "fuel_trim_u8",
+          "id": "ltft_b2",
+          "label": "Long-term fuel trim (Bank 2)",
+          "max": 25.0,
+          "min": -25.0,
+          "query": "obd:09",
+          "target": 18,
+          "unit": "%"
         }
       ]
     },

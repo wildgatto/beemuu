@@ -16,9 +16,9 @@
 #   Oil temperature — SAE J1979 PID 0x5C is included as the standard OBD-II path.
 #     If a specific MS45.0 software variant responds with NRC 0x11/0x12, use the
 #     Parameter Explorer to map the MS45 KWP local ID and remove `oil` if unused.
-#   Pending tuning decoders — STFT/LTFT (obd:06–09) and ignition timing advance
-#     (obd:0E) will be added once `fuel_trim_u8` and `timing_u8` decoders land
-#     in `src-tauri/src/data/live.rs`.
+#   Tuning channels — STFT/LTFT Bank 1 & 2 (obd:06–09 via `fuel_trim_u8`) and
+#     ignition timing advance (obd:0E via `timing_u8`) are included alongside
+#     MAF (obd:10) for closed-loop and WOT datalogging.
 
 [[profile]]
 id = "m54_ms45"
@@ -143,3 +143,53 @@ label = "M54 2.5/3.0 NA I6 (MS45.0/MS45.1) [community]"
   decode = "u16"
   min = 0.0
   max = 65535.0
+
+  [[profile.param]]
+  id = "timing_adv"
+  label = "Ignition timing advance"
+  unit = "°"
+  target = 0x12
+  query = "obd:0E"
+  decode = "timing_u8"
+  min = -20.0
+  max = 60.0
+
+  [[profile.param]]
+  id = "stft_b1"
+  label = "Short-term fuel trim (Bank 1)"
+  unit = "%"
+  target = 0x12
+  query = "obd:06"
+  decode = "fuel_trim_u8"
+  min = -25.0
+  max = 25.0
+
+  [[profile.param]]
+  id = "ltft_b1"
+  label = "Long-term fuel trim (Bank 1)"
+  unit = "%"
+  target = 0x12
+  query = "obd:07"
+  decode = "fuel_trim_u8"
+  min = -25.0
+  max = 25.0
+
+  [[profile.param]]
+  id = "stft_b2"
+  label = "Short-term fuel trim (Bank 2)"
+  unit = "%"
+  target = 0x12
+  query = "obd:08"
+  decode = "fuel_trim_u8"
+  min = -25.0
+  max = 25.0
+
+  [[profile.param]]
+  id = "ltft_b2"
+  label = "Long-term fuel trim (Bank 2)"
+  unit = "%"
+  target = 0x12
+  query = "obd:09"
+  decode = "fuel_trim_u8"
+  min = -25.0
+  max = 25.0

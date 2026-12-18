@@ -32,6 +32,10 @@ pub enum Decode {
     U16Quarter,
     /// u8 * 100 / 255 (OBD percent)
     PercentA,
+    /// (u8 - 128) * 100 / 128 — SAE J1979 STFT/LTFT (PIDs 0x06–0x09, -100..+99.2%)
+    FuelTrimU8,
+    /// u8 / 2 - 64 — SAE J1979 ignition timing advance (PID 0x0E, -64..+63.5 deg BTDC)
+    TimingU8,
     /// u16 BE / 1000 (OBD module voltage)
     U16Milli,
     /// u16 BE * 10 (OBD fuel rail pressure, kPa)
@@ -220,6 +224,8 @@ pub fn decode(decode: Decode, data: &[u8]) -> Option<f64> {
         Decode::U8Div100 => data.first().map(|&b| b as f64 * 0.01),
         Decode::U8Div4 => data.first().map(|&b| b as f64 / 4.0),
         Decode::PercentA => data.first().map(|&b| b as f64 * 100.0 / 255.0),
+        Decode::FuelTrimU8 => data.first().map(|&b| (b as f64 - 128.0) * 100.0 / 128.0),
+        Decode::TimingU8 => data.first().map(|&b| b as f64 / 2.0 - 64.0),
         Decode::U16
         | Decode::U16Quarter
         | Decode::U16Milli
@@ -325,6 +331,8 @@ pub fn decode_from_str(s: &str) -> Option<Decode> {
         "u8_div4" => Decode::U8Div4,
         "u16_quarter" => Decode::U16Quarter,
         "percent_a" => Decode::PercentA,
+        "fuel_trim_u8" => Decode::FuelTrimU8,
+        "timing_u8" => Decode::TimingU8,
         "u16_milli" => Decode::U16Milli,
         "u16_times10" => Decode::U16Times10,
         "u16_tenths" => Decode::U16Tenths,
@@ -370,6 +378,8 @@ fn decode_to_str(d: Decode) -> &'static str {
         Decode::U8Div4 => "u8_div4",
         Decode::U16Quarter => "u16_quarter",
         Decode::PercentA => "percent_a",
+        Decode::FuelTrimU8 => "fuel_trim_u8",
+        Decode::TimingU8 => "timing_u8",
         Decode::U16Milli => "u16_milli",
         Decode::U16Times10 => "u16_times10",
         Decode::U16Tenths => "u16_tenths",
@@ -688,6 +698,25 @@ mod tests {
         assert_eq!(decode(Decode::U8Div100, &[]), None);
         assert_eq!(decode(Decode::U8Div4, &[]), None);
         assert_eq!(decode(Decode::PercentA, &[]), None);
+        assert_eq!(decode(Decode::FuelTrimU8, &[]), None);
+        assert_eq!(decode(Decode::TimingU8, &[]), None);
+    }
+
+    #[test]
+    fn fuel_trim_u8_obd() {
+        assert!(approx(decode(Decode::FuelTrimU8, &[0x80]).unwrap(), 0.0));
+        assert!(approx(decode(Decode::FuelTrimU8, &[0x00]).unwrap(), -100.0));
+        assert!((decode(Decode::FuelTrimU8, &[0xFF]).unwrap() - 99.21875).abs() < 0.01);
+        assert!(approx(decode(Decode::FuelTrimU8, &[0x90]).unwrap(), 12.5));
+        assert!(approx(decode(Decode::FuelTrimU8, &[0x70]).unwrap(), -12.5));
+    }
+
+    #[test]
+    fn timing_u8_obd() {
+        assert!(approx(decode(Decode::TimingU8, &[0x80]).unwrap(), 0.0));
+        assert!(approx(decode(Decode::TimingU8, &[0x00]).unwrap(), -64.0));
+        assert!(approx(decode(Decode::TimingU8, &[0xFF]).unwrap(), 63.5));
+        assert!(approx(decode(Decode::TimingU8, &[0x94]).unwrap(), 10.0));
     }
 
     // ---- TOML round-trip: every decode string parses and serializes back ----
@@ -699,6 +728,7 @@ mod tests {
             "u16_quarter", "percent_a", "u16_milli", "u16_times10",
             "u16_tenths", "u16_div100", "u16_fiftieths", "u32_be",
             "u16_half", "s16", "s16_div4", "s16_div100",
+            "fuel_trim_u8", "timing_u8",
         ];
         for name in names {
             let d = decode_from_str(name)

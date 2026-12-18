@@ -37,8 +37,16 @@ pub fn find_dir() -> Option<PathBuf> {
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             candidates.push(dir.join("community"));
+            // Linux RPM/DEB/AppImage: /usr/bin/<exe> -> /usr/lib/BeeEmUu/community
+            if let Some(prefix) = dir.parent() {
+                candidates.push(prefix.join("lib").join("BeeEmUu").join("community"));
+                candidates.push(prefix.join("lib").join("beeemuu").join("community"));
+            }
         }
     }
+    // Standard Linux Tauri 2 RPM/DEB resource install locations.
+    candidates.push(PathBuf::from("/usr/lib/BeeEmUu/community"));
+    candidates.push(PathBuf::from("/usr/lib/beeemuu/community"));
     candidates.into_iter().find(|p| p.is_dir())
 }
 
