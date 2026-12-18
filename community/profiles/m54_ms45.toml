@@ -1,0 +1,145 @@
+# M54 — 2.5/3.0 NA inline-6 (Siemens MS45.0 / MS45.1), E85 Z4 / E83 X3 / E46 / E60, 2003–2005.
+# OBD-II entries are emissions-mandated SAE J1979 Mode 01 PIDs and verified by design.
+#
+# E85 Z4 / MS45 connection & instrumentation context:
+#   K-Line hardware — 2003–2005 E85 Z4 uses double K-Line (OBD pin 7 for DME/EGS,
+#     pin 8 for body modules) at 10400 baud (ISO 14230-2 fast-init), not D-CAN.
+#     Use a K+DCAN cable with pins 7 & 8 bridged (K-Line switch position) and
+#     FTDI latency set to 1 ms.
+#   MAF vs MAP — M54/MS45 uses a hot-film Mass Air Flow (MAF) sensor rather than
+#     a manifold absolute pressure sensor. `maf` (obd:10, g/s) is the primary
+#     airflow signal for diagnostics and tuning logs. Warm idle on a healthy
+#     M54B25/M54B30 is typically ~3.0–4.5 g/s; WOT near redline reaches ~150–195 g/s.
+#   MS45.0 vs MS45.1 O2 sensors — 2003–2005 US E85 Z4 ships with MS45.0 using
+#     narrowband upstream O2 sensors (suitable for closed-loop cruise, not WOT AFR).
+#     Full-load AFR tuning requires an external wideband or an MS45.1 conversion.
+#   Oil temperature — SAE J1979 PID 0x5C is included as the standard OBD-II path.
+#     If a specific MS45.0 software variant responds with NRC 0x11/0x12, use the
+#     Parameter Explorer to map the MS45 KWP local ID and remove `oil` if unused.
+#   Pending tuning decoders — STFT/LTFT (obd:06–09) and ignition timing advance
+#     (obd:0E) will be added once `fuel_trim_u8` and `timing_u8` decoders land
+#     in `src-tauri/src/data/live.rs`.
+
+[[profile]]
+id = "m54_ms45"
+label = "M54 2.5/3.0 NA I6 (MS45.0/MS45.1) [community]"
+
+  [[profile.param]]
+  id = "rpm"
+  label = "Engine speed"
+  unit = "rpm"
+  target = 0x12
+  query = "obd:0C"
+  decode = "u16_quarter"
+  min = 0.0
+  max = 7000.0
+
+  [[profile.param]]
+  id = "maf"
+  label = "Mass air flow"
+  unit = "g/s"
+  target = 0x12
+  query = "obd:10"
+  decode = "u16_div100"
+  min = 0.0
+  max = 300.0
+
+  [[profile.param]]
+  id = "load"
+  label = "Engine load"
+  unit = "%"
+  target = 0x12
+  query = "obd:04"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "throttle"
+  label = "Throttle position"
+  unit = "%"
+  target = 0x12
+  query = "obd:11"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "coolant"
+  label = "Coolant temp"
+  unit = "°C"
+  target = 0x12
+  query = "obd:05"
+  decode = "temp_u8"
+  min = -40.0
+  max = 150.0
+
+  [[profile.param]]
+  id = "iat"
+  label = "Intake air temp"
+  unit = "°C"
+  target = 0x12
+  query = "obd:0F"
+  decode = "temp_u8"
+  min = -40.0
+  max = 80.0
+
+  [[profile.param]]
+  id = "oil"
+  label = "Oil temp"
+  unit = "°C"
+  target = 0x12
+  query = "obd:5C"
+  decode = "temp_u8"
+  min = -40.0
+  max = 160.0
+
+  [[profile.param]]
+  id = "speed"
+  label = "Vehicle speed"
+  unit = "km/h"
+  target = 0x12
+  query = "obd:0D"
+  decode = "u8"
+  min = 0.0
+  max = 300.0
+
+  [[profile.param]]
+  id = "volt"
+  label = "Module voltage"
+  unit = "V"
+  target = 0x12
+  query = "obd:42"
+  decode = "u16_milli"
+  min = 8.0
+  max = 16.0
+
+  [[profile.param]]
+  id = "ambient"
+  label = "Ambient temp"
+  unit = "°C"
+  target = 0x12
+  query = "obd:46"
+  decode = "temp_u8"
+  min = -40.0
+  max = 60.0
+
+  [[profile.param]]
+  id = "evap_purge"
+  label = "Commanded EVAP purge"
+  unit = "%"
+  target = 0x12
+  query = "obd:2E"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "engine_runtime"
+  label = "Engine runtime"
+  unit = "s"
+  target = 0x12
+  query = "obd:1F"
+  decode = "u16"
+  min = 0.0
+  max = 65535.0

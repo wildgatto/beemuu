@@ -130,7 +130,23 @@ source = "community"
 options = ["N52 3.0", "E83 X3 3.0i", "2007"]
 source = "community"
 
-# --- E85/E86 Z4 (N52/N54) ---
+# --- E85/E86 Z4 (M54/N52/N54) ---
+["4USBT3"]
+options = ["M54 2.5", "E85 Z4 2.5i", "2003-2005"]
+source = "community"
+
+["4USBT5"]
+options = ["M54 3.0", "E85 Z4 3.0i", "2003-2005"]
+source = "community"
+
+["WBABT3"]
+options = ["M54 2.5", "E85 Z4 2.5i (EU)", "2003-2005"]
+source = "community"
+
+["WBABT5"]
+options = ["M54 3.0", "E85 Z4 3.0i (EU)", "2003-2005"]
+source = "community"
+
 ["WBAJK3"]
 options = ["N52 3.0", "E85 Z4 3.0i", "2006"]
 source = "community"

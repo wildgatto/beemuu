@@ -19,6 +19,7 @@ with the same `id` replaces an earlier one).
 |---|---|---|
 | B58 (F/G-series x40i) | `b58.toml` | OBDb-verified DIDs; reference `[profile.theme]` example |
 | N55 (E/F-series 35i) | `n55.toml` | F-series UDS DIDs + fuel-trim adaptations; oil temp unverified |
+| M54 (E85 Z4 / E83 X3 / E46 / E60, MS45.0/MS45.1) | `m54_ms45.toml` | KWP2000 (K-Line) |
 | N52 (E-series) | `n52.toml` | KWP2000 |
 | N54 (E-series twin-turbo) | `n54.toml` | KWP2000 |
 | N62 (E-series V8) | `n62.toml` / `example_e70_n62.toml` | KWP2000 |

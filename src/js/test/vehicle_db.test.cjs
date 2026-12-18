@@ -21,3 +21,15 @@ test("e90 and e70 prefixes", ()=>{
   assert.deepEqual(lookupVin("WBA3C11070A12345", rich), ["N52 3.0", "E90 328i"]);
   assert.deepEqual(lookupVin("5UXZV4C58J0L12345", rich), ["N62 4.8", "E70 X5 4.8i"]);
 });
+test("e85 z4 m54 prefixes", ()=>{
+  const e85 = {
+    "4USBT3": { options: ["M54 2.5", "E85 Z4 2.5i", "2003-2005"] },
+    "4USBT5": { options: ["M54 3.0", "E85 Z4 3.0i", "2003-2005"] },
+    "WBABT3": { options: ["M54 2.5", "E85 Z4 2.5i (EU)", "2003-2005"] },
+    "WBABT5": { options: ["M54 3.0", "E85 Z4 3.0i (EU)", "2003-2005"] },
+  };
+  assert.deepEqual(lookupVin("4USBT33565LS56460", e85), ["M54 2.5", "E85 Z4 2.5i", "2003-2005"]);
+  assert.deepEqual(lookupVin("4USBT53545LT12345", e85), ["M54 3.0", "E85 Z4 3.0i", "2003-2005"]);
+  assert.deepEqual(lookupVin("WBABT31040LR12345", e85), ["M54 2.5", "E85 Z4 2.5i (EU)", "2003-2005"]);
+  assert.deepEqual(lookupVin("WBABT51040LR12345", e85), ["M54 3.0", "E85 Z4 3.0i (EU)", "2003-2005"]);
+});

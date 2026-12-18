@@ -491,6 +491,132 @@
       ]
     },
     {
+      "id": "m54_ms45",
+      "label": "M54 2.5/3.0 NA I6 (MS45.0/MS45.1) [community]",
+      "param": [
+        {
+          "decode": "u16_quarter",
+          "id": "rpm",
+          "label": "Engine speed",
+          "max": 7000.0,
+          "min": 0.0,
+          "query": "obd:0C",
+          "target": 18,
+          "unit": "rpm"
+        },
+        {
+          "decode": "u16_div100",
+          "id": "maf",
+          "label": "Mass air flow",
+          "max": 300.0,
+          "min": 0.0,
+          "query": "obd:10",
+          "target": 18,
+          "unit": "g/s"
+        },
+        {
+          "decode": "percent_a",
+          "id": "load",
+          "label": "Engine load",
+          "max": 100.0,
+          "min": 0.0,
+          "query": "obd:04",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "percent_a",
+          "id": "throttle",
+          "label": "Throttle position",
+          "max": 100.0,
+          "min": 0.0,
+          "query": "obd:11",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "temp_u8",
+          "id": "coolant",
+          "label": "Coolant temp",
+          "max": 150.0,
+          "min": -40.0,
+          "query": "obd:05",
+          "target": 18,
+          "unit": "°C"
+        },
+        {
+          "decode": "temp_u8",
+          "id": "iat",
+          "label": "Intake air temp",
+          "max": 80.0,
+          "min": -40.0,
+          "query": "obd:0F",
+          "target": 18,
+          "unit": "°C"
+        },
+        {
+          "decode": "temp_u8",
+          "id": "oil",
+          "label": "Oil temp",
+          "max": 160.0,
+          "min": -40.0,
+          "query": "obd:5C",
+          "target": 18,
+          "unit": "°C"
+        },
+        {
+          "decode": "u8",
+          "id": "speed",
+          "label": "Vehicle speed",
+          "max": 300.0,
+          "min": 0.0,
+          "query": "obd:0D",
+          "target": 18,
+          "unit": "km/h"
+        },
+        {
+          "decode": "u16_milli",
+          "id": "volt",
+          "label": "Module voltage",
+          "max": 16.0,
+          "min": 8.0,
+          "query": "obd:42",
+          "target": 18,
+          "unit": "V"
+        },
+        {
+          "decode": "temp_u8",
+          "id": "ambient",
+          "label": "Ambient temp",
+          "max": 60.0,
+          "min": -40.0,
+          "query": "obd:46",
+          "target": 18,
+          "unit": "°C"
+        },
+        {
+          "decode": "percent_a",
+          "id": "evap_purge",
+          "label": "Commanded EVAP purge",
+          "max": 100.0,
+          "min": 0.0,
+          "query": "obd:2E",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "u16",
+          "id": "engine_runtime",
+          "label": "Engine runtime",
+          "max": 65535.0,
+          "min": 0.0,
+          "query": "obd:1F",
+          "target": 18,
+          "unit": "s"
+        }
+      ]
+    },
+    {
       "id": "n20",
       "label": "N20/N26 2.0 turbo I4 (MEVD17.2, F-series) [community, needs verification]",
       "param": [
