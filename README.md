@@ -46,6 +46,22 @@ The desktop app is organized into nine tabs. Every one of these is real code in
 | **Snapshots** | Bundle VIN + fault memory + freeze frames + recent live values into one JSON artifact for sharing or analysis. |
 | **Plugins** | Install reviewed community packages and explicitly run sandboxed JSON tools or import data packs. |
 
+### BMW Z4 (E85 / M54 / Siemens MS45.0 & ZF 5HP19) Fork Enhancements
+
+This fork (`wildgatto/beemuu`, branch `feat/e85-m54-ms45`) extends BeeEmUu with a dedicated diagnostics, datalogging, calibration editing, and offline flashing toolkit tailored to the **2003–2005 BMW Z4 (E85 Roadster, M54B25 / M54B30, Siemens MS45.0 / MS45.1, and ZF 5HP19 5-speed automatic transmission over double K-Line pins 7 & 8)**:
+
+- **Calibration Maps & Tune Management (`Calibration Maps` tab)**:
+  - **TunerPro `.xdf` & RomRaider `.xml` Importers** (`src/js/xdf_parser.js`, `src/js/romraider_parser.js`): Zero-dependency, CSP-safe parsers with full `<rom base="...">` inheritance (supporting `pazi88/Siemens_ms45_RR-definitions` OSIDs like `4560BN00`/`4560BO00`), 2D color-coded heatmap editor, pure-Canvas 3D isometric surface view, scalar/flag editors, stock-vs-tuned diff, and `.bin` export.
+  - **MS45 Binary Normalizer & SP-Daten Converter** (`src-tauri/src/protocol/ms45_bin.rs`, `src-tauri/src/protocol/spdaten.rs`): Detects `1024 KB` full vs. `116 KB` MS4X partial vs. `128 KB` partial layouts, OSID/variant (`MS45.0` narrowband vs. `MS45.1` wideband), and 16-bit BDM byte-swaps; converts BMW SP-Daten `.0PA`/`.0DA` Intel-HEX files into flat `0xFF`-filled reference `.bin` images.
+  - **DME Fingerprinting, Immutable Backup Vault & Safety Gates** (`protocol/fingerprint.rs`, `backup.rs`, `safety.rs`, `checksum.rs`, `audit.rs`, `flash.rs`): Linux FTDI `1 ms` latency preflight, read-only KWP `0x1A` DME/UIF identification, chunked KWP `0x23` dumps to a read-only SHA-256 vault (`~/beeemuu-exports/flash-vault`), 6-point pre-flash interlocks, pure-Rust CRC-16/CRC-32/word-sum checksum & signature verification, and append-only JSONL flash audit logging.
+- **Datalogging & E85 Chassis / ZF 5HP19 Automatic Support**:
+  - **M54/MS45 & ZF 5HP19 Profiles + DTC Pack** (`community/profiles/m54_ms45.toml`, `community/profiles/zf_5hp19_egs.toml`, `community/dtc/zf_5hp19_egs.toml`): 17-channel M54/MS45 OBD-II profile (including STFT/LTFT and ignition advance), ZF 5HP19 EGS (`0x18`) profile & 21-code 5HP19 DTC reference (`FC048`/`P0741` TCC slip, `FC065` fail-safe, gear ratio & EDS solenoid faults), plus an automatic-transmission rev-limit safety warning (`> 6,500 RPM`) in `Calibration Maps`.
+  - **E85 Module Directory, Native KWP `0x23` RAM Logger & WOT Analyzer** (`data/e85.rs`, `protocol/ms45_ram.rs`, `src/js/e85_ram_ui.js`, `src/js/log_analyzer.js`): 13 E85 K-Line/K-Bus modules, 8 `[UNVERIFIED]` E85 service-function stubs, burst-coalesced read-only RAM logger with Datazap CSV export, and WOT `2500–6000 RPM` pull tracker.
+- **Themes, Offline Simulator & Multi-Distro Linux Packaging**:
+  - 4 persisted UI themes (`Light`, `Dark`, `High Contrast`, `BMW Amber`), stateful 2005 Z4 MS45.0 virtual DME (`protocol/ms45_sim.rs`), and unified packaging via `scripts/build-packages.sh` (`.deb`, `.rpm`, `.AppImage`, and rootless Podman Arch/CachyOS `.pkg.tar.zst`).
+
+> **Zero-Brick Safety Posture:** Every command wired into the desktop UI is strictly **read-only** (`preflight`, live OBD-II/RAM polling, DME fingerprinting, KWP `0x23` backup dumps, checksum verification, and dry-run audit checks). No flash-erase or live write controls are exposed in the UI until Milestone 6 flashing and recovery are validated on a spare bench MS45.0 DME. See [`docs/e85-ms45-roadmap.md`](docs/e85-ms45-roadmap.md) for the full milestone status and hardware-gated validation plan.
+
 ### Where the hosted app lives
 
 BeeMuu has exactly one production deployment. The web frontend and the Python

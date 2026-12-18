@@ -4,6 +4,8 @@ Backlog and milestone plan for turning this fork (`wildgatto/beemuu`, branch `fe
 
 Items tagged **`[offline-ready]`** can be implemented and unit-tested without connecting to the vehicle.
 
+> **Status:** **100% of `[offline-ready]` milestones (M1–M8 #1–#5) are complete and pushed.** All remaining unchecked items below are strictly **hardware-gated** and require either a read-only live K+DCAN session on the 2005 Z4 or a spare bench MS45.0 DME + 12 V harness.
+
 ---
 
 ## Completed
