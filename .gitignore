@@ -28,6 +28,9 @@ frontend/_release_info.json
 # Generated GitHub Pages artifact.
 _site/
 
+# Built application artifacts.
+dist/
+
 # Hermes agent artifacts (plans, scratch)
 .hermes/
 
