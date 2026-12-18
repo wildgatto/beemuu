@@ -1920,3 +1920,71 @@ kbd {
   .shell-tool { display: none; }
   #shell-palette-open { display: inline-flex; }
 }
+
+/* ---------- Calibration Maps & Tune Diff (Milestone 5) ---------- */
+.maps-panel { display: flex; flex-direction: column; gap: 14px; }
+.maps-toolbar {
+  display: flex; flex-wrap: wrap; justify-content: space-between;
+  align-items: center; gap: 12px; padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.maps-toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.maps-workspace {
+  display: grid; grid-template-columns: 270px 1fr; gap: 16px; min-height: 480px;
+}
+.maps-sidebar {
+  display: flex; flex-direction: column; gap: 8px;
+  background: var(--surface-sub); border: 1px solid var(--border);
+  border-radius: 6px; padding: 10px; max-height: 680px;
+}
+.maps-sidebar input[type="search"] {
+  padding: 6px 8px; border: 1px solid var(--border); border-radius: 3px;
+  background: var(--input-bg); color: var(--text); font-size: 13px;
+}
+.maps-item-list { display: flex; flex-direction: column; gap: 4px; overflow-y: auto; flex: 1; }
+.maps-group-hdr {
+  font-size: 11px; font-weight: 700; text-transform: uppercase;
+  color: var(--muted); margin-top: 8px; letter-spacing: 0.4px;
+}
+.maps-item-btn {
+  text-align: left; padding: 6px 8px; border-radius: 4px; border: 1px solid transparent;
+  background: transparent; color: var(--text); cursor: pointer; font-size: 13px;
+}
+.maps-item-btn:hover { background: var(--blue-light); }
+.maps-item-btn.active { background: var(--sel-bg); border-color: var(--blue-accent); font-weight: 600; }
+.maps-item-btn.dirty { color: var(--warn); }
+.maps-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.maps-editor-body, .maps-diff-card {
+  background: var(--surface-sub); border: 1px solid var(--border);
+  border-radius: 6px; padding: 14px;
+}
+.maps-table-head {
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 8px; margin-bottom: 10px;
+}
+.maps-table-actions { display: flex; gap: 6px; }
+.maps-grid-wrap { overflow-x: auto; margin-bottom: 14px; }
+.maps-grid { border-collapse: collapse; width: 100%; font-size: 13px; }
+.maps-grid th, .maps-grid td {
+  border: 1px solid var(--border); padding: 4px 6px; text-align: center;
+}
+.maps-grid th { background: var(--thead-bg); color: var(--thead-text); font-weight: 600; }
+.maps-grid td.cell-dirty { outline: 2px solid var(--warn); outline-offset: -2px; }
+.maps-grid td.cell-selected { outline: 2px solid #ffffff; outline-offset: -2px; }
+.maps-cell-input {
+  width: 66px; background: transparent; color: inherit; border: none;
+  text-align: center; font-size: 13px; font-weight: 600;
+}
+.maps-cell-input:focus { outline: none; background: rgba(0, 0, 0, 0.25); border-radius: 2px; }
+.maps-surface-canvas {
+  display: block; width: 100%; max-width: 660px; height: auto;
+  background: var(--surface-sunken); border: 1px solid var(--border); border-radius: 6px;
+}
+.maps-scalar-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 10px;
+}
+.maps-scalar-row input[type="number"] {
+  width: 110px; padding: 5px 8px; border: 1px solid var(--border); border-radius: 3px;
+  background: var(--input-bg); color: var(--text); font-size: 14px;
+}
+.maps-diff-card ul { margin: 8px 0 0 18px; display: flex; flex-direction: column; gap: 4px; }

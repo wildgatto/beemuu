@@ -1,0 +1,778 @@
+/* Calibration Maps & Tune Diff UI (Milestone 5)
+ * Interactive 2D heatmap table editor, pure-Canvas 3D isometric surface view,
+ * scalar/flag editor, and live stock-vs-tuned diff powered by window.beeemuuXdf.
+ * Zero external libraries; fully CSP-safe. */
+(function (root, factory) {
+  if (typeof module === "object" && module.exports) {
+    module.exports = factory(require("./xdf_parser.js"));
+  } else {
+    const api = factory(root.beeemuuXdf);
+    root.beeemuuMapsUi = api;
+    if (typeof document !== "undefined") {
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", () => api.initMapsUi());
+      } else {
+        api.initMapsUi();
+      }
+    }
+  }
+})(typeof globalThis !== "undefined" ? globalThis : this, function (xdfLib) {
+  "use strict";
+
+  const DEMO_MS45_XDF = `<XDFFORMAT version="1.60">
+  <XDFHEADER>
+    <deftitle>Demo Siemens MS45.0 (E85 Z4 M54 Sample)</deftitle>
+    <description>Built-in synthetic MS45.0 calibration fixture for offline editor testing</description>
+    <author>BeeEmUu</author>
+    <BASEOFFSET offset="0" subtract="0" />
+    <CATEGORY index="0x0" name="Limiters" />
+    <CATEGORY index="0x1" name="Ignition" />
+    <CATEGORY index="0x2" name="VANOS" />
+    <CATEGORY index="0x3" name="Fuel" />
+    <CATEGORY index="0x4" name="Flags" />
+  </XDFHEADER>
+
+  <XDFCONSTANT uniqueid="0x1001">
+    <title>Rev Limiter (N_MAX)</title>
+    <description>Engine RPM hard cut limiter</description>
+    <CATEGORYMEM index="0" category="0" />
+    <EMBEDDEDDATA mmedtypeflags="0x00" mmedaddress="0x10" mmedelementsizebits="16" />
+    <units>RPM</units>
+    <decimalpl>0</decimalpl>
+    <MATH equation="X*0.25" />
+  </XDFCONSTANT>
+
+  <XDFCONSTANT uniqueid="0x1002">
+    <title>Speed Limiter (V_MAX)</title>
+    <description>Vehicle top speed limiter</description>
+    <CATEGORYMEM index="0" category="0" />
+    <EMBEDDEDDATA mmedtypeflags="0x00" mmedaddress="0x12" mmedelementsizebits="8" />
+    <units>km/h</units>
+    <decimalpl>0</decimalpl>
+    <MATH equation="X*1" />
+  </XDFCONSTANT>
+
+  <XDFFLAG uniqueid="0x2001">
+    <title>Secondary Air Pump (SAP) Diagnostics</title>
+    <description>Enable/disable cold-start SAP readiness check</description>
+    <CATEGORYMEM index="0" category="4" />
+    <EMBEDDEDDATA mmedtypeflags="0x00" mmedaddress="0x14" mmedelementsizebits="8" />
+    <mask>0x04</mask>
+  </XDFFLAG>
+
+  <XDFTABLE uniqueid="0x3001">
+    <title>Base Ignition Timing (WOT)</title>
+    <description>Ignition advance vs RPM and Engine Load</description>
+    <CATEGORYMEM index="0" category="1" />
+    <XDFAXIS id="x">
+      <indexcount>5</indexcount>
+      <units>Load %</units>
+      <LABEL index="0" value="30" />
+      <LABEL index="1" value="50" />
+      <LABEL index="2" value="70" />
+      <LABEL index="3" value="85" />
+      <LABEL index="4" value="100" />
+    </XDFAXIS>
+    <XDFAXIS id="y">
+      <indexcount>5</indexcount>
+      <units>RPM</units>
+      <LABEL index="0" value="1500" />
+      <LABEL index="1" value="2500" />
+      <LABEL index="2" value="4000" />
+      <LABEL index="3" value="5500" />
+      <LABEL index="4" value="6500" />
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x01" mmedaddress="0x20" mmedelementsizebits="8" mmedrowcount="5" mmedcolcount="5" />
+      <units>deg</units>
+      <decimalpl>2</decimalpl>
+      <MATH equation="X*0.75" />
+    </XDFAXIS>
+  </XDFTABLE>
+
+  <XDFTABLE uniqueid="0x3002">
+    <title>VANOS Intake Cam Target</title>
+    <description>Target intake cam advance angle</description>
+    <CATEGORYMEM index="0" category="2" />
+    <XDFAXIS id="x">
+      <indexcount>5</indexcount>
+      <units>Load %</units>
+      <LABEL index="0" value="30" />
+      <LABEL index="1" value="50" />
+      <LABEL index="2" value="70" />
+      <LABEL index="3" value="85" />
+      <LABEL index="4" value="100" />
+    </XDFAXIS>
+    <XDFAXIS id="y">
+      <indexcount>5</indexcount>
+      <units>RPM</units>
+      <LABEL index="0" value="1500" />
+      <LABEL index="1" value="2500" />
+      <LABEL index="2" value="4000" />
+      <LABEL index="3" value="5500" />
+      <LABEL index="4" value="6500" />
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x00" mmedaddress="0x40" mmedelementsizebits="8" mmedrowcount="5" mmedcolcount="5" />
+      <units>deg CRK</units>
+      <decimalpl>1</decimalpl>
+      <MATH equation="X*0.5" />
+    </XDFAXIS>
+  </XDFTABLE>
+
+  <XDFTABLE uniqueid="0x3003">
+    <title>Target Lambda (WOT Enrichment)</title>
+    <description>Commanded equivalence ratio at high load</description>
+    <CATEGORYMEM index="0" category="3" />
+    <XDFAXIS id="x">
+      <indexcount>5</indexcount>
+      <units>Load %</units>
+      <LABEL index="0" value="30" />
+      <LABEL index="1" value="50" />
+      <LABEL index="2" value="70" />
+      <LABEL index="3" value="85" />
+      <LABEL index="4" value="100" />
+    </XDFAXIS>
+    <XDFAXIS id="y">
+      <indexcount>5</indexcount>
+      <units>RPM</units>
+      <LABEL index="0" value="1500" />
+      <LABEL index="1" value="2500" />
+      <LABEL index="2" value="4000" />
+      <LABEL index="3" value="5500" />
+      <LABEL index="4" value="6500" />
+    </XDFAXIS>
+    <XDFAXIS id="z">
+      <EMBEDDEDDATA mmedtypeflags="0x00" mmedaddress="0x60" mmedelementsizebits="8" mmedrowcount="5" mmedcolcount="5" />
+      <units>lambda</units>
+      <decimalpl>3</decimalpl>
+      <MATH equation="X*0.0078125" />
+    </XDFAXIS>
+  </XDFTABLE>
+</XDFFORMAT>`;
+
+  function buildDemoMs45Fixture() {
+    const parsed = xdfLib.parseXdf(DEMO_MS45_XDF);
+    const bin = new Uint8Array(256);
+    // Rev limiter 6500 RPM (6500 / 0.25 = 26000)
+    xdfLib.writeConstant(bin, parsed.constants[0], 6500, parsed.header.baseOffset);
+    // Speed limiter 250 km/h
+    xdfLib.writeConstant(bin, parsed.constants[1], 250, parsed.header.baseOffset);
+    // SAP enabled
+    xdfLib.writeFlag(bin, parsed.flags[0], true, parsed.header.baseOffset);
+
+    // Base Ignition Timing (deg)
+    const ign = [
+      [18.0, 15.0, 12.0, 9.75, 7.5],
+      [24.0, 21.0, 17.25, 14.25, 12.0],
+      [30.0, 27.0, 22.5, 19.5, 17.25],
+      [33.0, 30.0, 26.25, 23.25, 21.0],
+      [34.5, 31.5, 28.5, 25.5, 23.25],
+    ];
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        xdfLib.writeTableCell(bin, parsed.tables[0], r, c, ign[r][c], parsed.header.baseOffset);
+      }
+    }
+
+    // VANOS Intake Target (deg CRK)
+    const vanos = [
+      [12.0, 16.0, 22.0, 28.0, 30.0],
+      [18.0, 24.0, 32.0, 36.0, 38.0],
+      [20.0, 26.0, 34.0, 38.0, 36.0],
+      [16.0, 22.0, 28.0, 30.0, 28.0],
+      [12.0, 16.0, 20.0, 22.0, 20.0],
+    ];
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        xdfLib.writeTableCell(bin, parsed.tables[1], r, c, vanos[r][c], parsed.header.baseOffset);
+      }
+    }
+
+    // Target Lambda
+    const lambda = [
+      [1.0, 1.0, 0.98, 0.94, 0.90],
+      [1.0, 1.0, 0.96, 0.91, 0.88],
+      [1.0, 0.98, 0.94, 0.89, 0.86],
+      [1.0, 0.97, 0.92, 0.88, 0.85],
+      [1.0, 0.96, 0.91, 0.87, 0.84],
+    ];
+    for (let r = 0; r < 5; r++) {
+      for (let c = 0; c < 5; c++) {
+        xdfLib.writeTableCell(bin, parsed.tables[2], r, c, lambda[r][c], parsed.header.baseOffset);
+      }
+    }
+
+    return { xdf: parsed, xml: DEMO_MS45_XDF, stockBin: bin };
+  }
+
+  /**
+   * Compute a readable heatmap cell background/foreground pair for a normalized
+   * value t in [0, 1] (blue -> teal -> amber -> crimson).
+   */
+  function heatmapColors(value, min, max) {
+    const span = max - min;
+    const t = span > 1e-9 ? Math.max(0, Math.min(1, (value - min) / span)) : 0.5;
+    // Hue sweeps from 215 (cool blue) down to 8 (warm red)
+    const hue = Math.round(215 - t * 207);
+    return {
+      bg: `hsla(${hue}, 72%, 34%, 0.72)`,
+      fg: "#ffffff",
+      t,
+    };
+  }
+
+  function formatNumber(val, decimals) {
+    if (!Number.isFinite(val)) return String(val);
+    const d = Math.max(0, Math.min(6, Number.isFinite(decimals) ? decimals : 2));
+    return val.toFixed(d);
+  }
+
+  function renderSurface3D(canvas, tableData, title, units) {
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext("2d");
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const rows = tableData.rows;
+    const cols = tableData.cols;
+    if (rows < 1 || cols < 1) return;
+
+    let min = Infinity;
+    let max = -Infinity;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const v = tableData.values[r][c];
+        if (v < min) min = v;
+        if (v > max) max = v;
+      }
+    }
+    const span = max - min > 1e-9 ? max - min : 1;
+
+    // Isometric projection parameters
+    const cx = w * 0.5;
+    const cy = h * 0.72;
+    const stepX = Math.min(36, (w * 0.36) / Math.max(1, cols - 1));
+    const stepY = Math.min(30, (w * 0.32) / Math.max(1, rows - 1));
+    const zScale = h * 0.42;
+
+    function project(r, c, val) {
+      const nx = c - (cols - 1) / 2;
+      const ny = r - (rows - 1) / 2;
+      const nz = (val - min) / span;
+      const px = cx + (nx - ny) * stepX;
+      const py = cy + (nx + ny) * (stepY * 0.48) - nz * zScale;
+      return { x: px, y: py, nz };
+    }
+
+    // Draw base reference grid
+    ctx.strokeStyle = "rgba(160, 185, 210, 0.22)";
+    ctx.lineWidth = 1;
+    for (let r = 0; r < rows; r++) {
+      ctx.beginPath();
+      for (let c = 0; c < cols; c++) {
+        const p = project(r, c, min);
+        if (c === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
+    for (let c = 0; c < cols; c++) {
+      ctx.beginPath();
+      for (let r = 0; r < rows; r++) {
+        const p = project(r, c, min);
+        if (r === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    }
+
+    // Draw filled surface quads back-to-front
+    for (let r = 0; r < rows - 1; r++) {
+      for (let c = 0; c < cols - 1; c++) {
+        const v00 = tableData.values[r][c];
+        const v01 = tableData.values[r][c + 1];
+        const v11 = tableData.values[r + 1][c + 1];
+        const v10 = tableData.values[r + 1][c];
+        const p00 = project(r, c, v00);
+        const p01 = project(r, c + 1, v01);
+        const p11 = project(r + 1, c + 1, v11);
+        const p10 = project(r + 1, c, v10);
+        const avg = (v00 + v01 + v11 + v10) / 4;
+        const t = (avg - min) / span;
+        const hue = Math.round(215 - t * 207);
+
+        ctx.beginPath();
+        ctx.moveTo(p00.x, p00.y);
+        ctx.lineTo(p01.x, p01.y);
+        ctx.lineTo(p11.x, p11.y);
+        ctx.lineTo(p10.x, p10.y);
+        ctx.closePath();
+        ctx.fillStyle = `hsla(${hue}, 78%, 48%, 0.78)`;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+    }
+
+    // Draw corner label
+    ctx.fillStyle = "#cfdbe8";
+    ctx.font = "12px system-ui, sans-serif";
+    ctx.fillText(`${title} (${formatNumber(min, 2)} .. ${formatNumber(max, 2)} ${units || ""})`, 12, 20);
+  }
+
+  function initMapsUi() {
+    const view = document.getElementById("view-maps");
+    if (!view || !xdfLib) return;
+
+    const state = {
+      xdf: null,
+      stockBin: null,
+      workBin: null,
+      binName: "ms45_tune.bin",
+      selectedKind: null, // "table" | "constant" | "flag"
+      selectedIndex: -1,
+      selectedCell: { r: 0, c: 0 },
+      categoryFilter: "all",
+      search: "",
+    };
+
+    const $id = (id) => document.getElementById(id);
+
+    function setStatus(msg) {
+      const el = $id("maps-status");
+      if (el) el.textContent = msg;
+    }
+
+    function populateCategories() {
+      const sel = $id("maps-category");
+      if (!sel || !state.xdf) return;
+      sel.innerHTML = '<option value="all">All categories</option>';
+      for (const [idx, name] of Object.entries(state.xdf.categories)) {
+        const opt = document.createElement("option");
+        opt.value = String(idx);
+        opt.textContent = name;
+        sel.appendChild(opt);
+      }
+    }
+
+    function computeDiffSafe() {
+      if (!state.xdf || !state.stockBin || !state.workBin) return null;
+      try {
+        return xdfLib.diffBins(state.stockBin, state.workBin, state.xdf);
+      } catch {
+        return null;
+      }
+    }
+
+    function renderItemList() {
+      const list = $id("maps-item-list");
+      if (!list) return;
+      list.innerHTML = "";
+      if (!state.xdf) {
+        list.innerHTML = '<p class="muted">Load an .xdf + .bin file, or click "Load MS45 Demo".</p>';
+        return;
+      }
+
+      const diff = computeDiffSafe();
+      const changedTitles = new Set();
+      if (diff) {
+        diff.tables.forEach((t) => changedTitles.add(`table:${t.title}`));
+        diff.constants.forEach((c) => changedTitles.add(`constant:${c.title}`));
+        diff.flags.forEach((f) => changedTitles.add(`flag:${f.title}`));
+      }
+
+      const q = state.search.trim().toLowerCase();
+      const cat = state.categoryFilter;
+
+      function matches(item) {
+        if (q && !item.title.toLowerCase().includes(q)) return false;
+        if (cat !== "all") {
+          const idNum = Number(cat);
+          if (!item.categories || !item.categories.includes(idNum)) return false;
+        }
+        return true;
+      }
+
+      function addGroup(label, kind, items) {
+        const filtered = items
+          .map((item, idx) => ({ item, idx }))
+          .filter(({ item }) => matches(item));
+        if (!filtered.length) return;
+        const hdr = document.createElement("div");
+        hdr.className = "maps-group-hdr";
+        hdr.textContent = `${label} (${filtered.length})`;
+        list.appendChild(hdr);
+        for (const { item, idx } of filtered) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "maps-item-btn";
+          if (state.selectedKind === kind && state.selectedIndex === idx) {
+            btn.classList.add("active");
+          }
+          const isDirty = changedTitles.has(`${kind}:${item.title}`);
+          btn.textContent = isDirty ? `● ${item.title}` : item.title;
+          if (isDirty) btn.classList.add("dirty");
+          btn.addEventListener("click", () => {
+            state.selectedKind = kind;
+            state.selectedIndex = idx;
+            state.selectedCell = { r: 0, c: 0 };
+            renderAll();
+          });
+          list.appendChild(btn);
+        }
+      }
+
+      addGroup("2D / 3D Tables", "table", state.xdf.tables);
+      addGroup("Scalars", "constant", state.xdf.constants);
+      addGroup("Flags", "flag", state.xdf.flags);
+    }
+
+    function renderDiffPanel() {
+      const el = $id("maps-diff-body");
+      if (!el) return;
+      const diff = computeDiffSafe();
+      if (!diff) {
+        el.innerHTML = '<p class="muted">No binary loaded yet.</p>';
+        return;
+      }
+      if (diff.rawChangedBytes === 0) {
+        el.innerHTML = '<p class="muted">Working binary matches stock (0 bytes changed).</p>';
+        return;
+      }
+      const lines = [`<p><strong>${diff.rawChangedBytes}</strong> raw byte(s) modified vs stock.</p>`];
+      if (diff.constants.length) {
+        lines.push("<ul>");
+        for (const c of diff.constants) {
+          const sign = c.delta >= 0 ? "+" : "";
+          lines.push(
+            `<li><strong>${c.title}:</strong> ${formatNumber(c.before, 2)} → ${formatNumber(c.after, 2)} ${c.units || ""} (${sign}${formatNumber(c.delta, 2)})</li>`
+          );
+        }
+        lines.push("</ul>");
+      }
+      if (diff.flags.length) {
+        lines.push("<ul>");
+        for (const f of diff.flags) {
+          lines.push(`<li><strong>${f.title}:</strong> ${f.before ? "ON" : "OFF"} → ${f.after ? "ON" : "OFF"}</li>`);
+        }
+        lines.push("</ul>");
+      }
+      if (diff.tables.length) {
+        lines.push("<ul>");
+        for (const t of diff.tables) {
+          const signMin = t.minDelta >= 0 ? "+" : "";
+          const signMax = t.maxDelta >= 0 ? "+" : "";
+          lines.push(
+            `<li><strong>${t.title}:</strong> ${t.changedCells}/${t.totalCells} cells (Δ ${signMin}${formatNumber(t.minDelta, 2)} .. ${signMax}${formatNumber(t.maxDelta, 2)} ${t.units || ""})</li>`
+          );
+        }
+        lines.push("</ul>");
+      }
+      el.innerHTML = lines.join("");
+    }
+
+    function renderEditor() {
+      const host = $id("maps-editor-body");
+      if (!host) return;
+      host.innerHTML = "";
+      if (!state.xdf || !state.workBin || !state.selectedKind || state.selectedIndex < 0) {
+        host.innerHTML = '<p class="muted">Select a table, scalar, or flag on the left to inspect or edit.</p>';
+        return;
+      }
+
+      const baseOffset = state.xdf.header.baseOffset;
+
+      if (state.selectedKind === "constant") {
+        const item = state.xdf.constants[state.selectedIndex];
+        const stockVal = xdfLib.readConstant(state.stockBin, item, baseOffset);
+        const workVal = xdfLib.readConstant(state.workBin, item, baseOffset);
+        const delta = workVal.value - stockVal.value;
+
+        const card = document.createElement("div");
+        card.className = "maps-scalar-card";
+        card.innerHTML = `
+          <h3>${item.title}</h3>
+          <p class="muted">${item.description || ""} · Addr <code>0x${workVal.address.toString(16).toUpperCase()}</code> · ${item.embedded.elementSizeBits}-bit</p>
+          <div class="maps-scalar-row">
+            <label>Stock: <strong>${formatNumber(stockVal.value, item.decimalPlaces)} ${item.units || ""}</strong></label>
+            <label>Working: <input id="maps-scalar-input" type="number" step="any" value="${formatNumber(workVal.value, item.decimalPlaces)}" /> ${item.units || ""}</label>
+            <span class="muted">Δ ${delta >= 0 ? "+" : ""}${formatNumber(delta, item.decimalPlaces)}</span>
+            <button id="maps-scalar-apply" class="btn btn-primary btn-small" type="button">Apply</button>
+            <button id="maps-scalar-revert" class="btn btn-small" type="button">Revert</button>
+          </div>
+        `;
+        host.appendChild(card);
+
+        card.querySelector("#maps-scalar-apply").addEventListener("click", () => {
+          const next = Number(card.querySelector("#maps-scalar-input").value);
+          if (!Number.isFinite(next)) return;
+          xdfLib.writeConstant(state.workBin, item, next, baseOffset);
+          renderAll();
+        });
+        card.querySelector("#maps-scalar-revert").addEventListener("click", () => {
+          xdfLib.writeConstant(state.workBin, item, stockVal.value, baseOffset);
+          renderAll();
+        });
+        return;
+      }
+
+      if (state.selectedKind === "flag") {
+        const flag = state.xdf.flags[state.selectedIndex];
+        const stockVal = xdfLib.readFlag(state.stockBin, flag, baseOffset);
+        const workVal = xdfLib.readFlag(state.workBin, flag, baseOffset);
+
+        const card = document.createElement("div");
+        card.className = "maps-scalar-card";
+        card.innerHTML = `
+          <h3>${flag.title}</h3>
+          <p class="muted">${flag.description || ""} · Addr <code>0x${workVal.address.toString(16).toUpperCase()}</code> · Mask <code>0x${flag.mask.toString(16).toUpperCase()}</code></p>
+          <div class="maps-scalar-row">
+            <span>Stock: <strong>${stockVal.enabled ? "Enabled" : "Disabled"}</strong></span>
+            <label class="chk"><input id="maps-flag-toggle" type="checkbox" ${workVal.enabled ? "checked" : ""} /> Working enabled</label>
+            <button id="maps-flag-revert" class="btn btn-small" type="button">Revert</button>
+          </div>
+        `;
+        host.appendChild(card);
+
+        card.querySelector("#maps-flag-toggle").addEventListener("change", (e) => {
+          xdfLib.writeFlag(state.workBin, flag, e.target.checked, baseOffset);
+          renderAll();
+        });
+        card.querySelector("#maps-flag-revert").addEventListener("click", () => {
+          xdfLib.writeFlag(state.workBin, flag, stockVal.enabled, baseOffset);
+          renderAll();
+        });
+        return;
+      }
+
+      if (state.selectedKind === "table") {
+        const tbl = state.xdf.tables[state.selectedIndex];
+        const stockData = xdfLib.readTable(state.stockBin, tbl, baseOffset);
+        const workData = xdfLib.readTable(state.workBin, tbl, baseOffset);
+        const dec = tbl.zAxis ? tbl.zAxis.decimalPlaces : 2;
+        const units = tbl.zAxis ? tbl.zAxis.units : "";
+
+        let min = Infinity;
+        let max = -Infinity;
+        for (let r = 0; r < workData.rows; r++) {
+          for (let c = 0; c < workData.cols; c++) {
+            const v = workData.values[r][c];
+            if (v < min) min = v;
+            if (v > max) max = v;
+          }
+        }
+
+        const hdr = document.createElement("div");
+        hdr.className = "maps-table-head";
+        hdr.innerHTML = `
+          <div>
+            <h3>${tbl.title}</h3>
+            <p class="muted">${tbl.description || ""} · ${workData.rows}×${workData.cols} (${units || "raw"})</p>
+          </div>
+          <div class="maps-table-actions">
+            <button id="maps-cell-minus" class="btn btn-small" type="button">-2%</button>
+            <button id="maps-cell-plus" class="btn btn-small" type="button">+2%</button>
+            <button id="maps-table-revert" class="btn btn-small" type="button">Revert Table</button>
+          </div>
+        `;
+        host.appendChild(hdr);
+
+        const wrap = document.createElement("div");
+        wrap.className = "maps-grid-wrap";
+        const tableEl = document.createElement("table");
+        tableEl.className = "maps-grid";
+
+        const thead = document.createElement("thead");
+        const hr = document.createElement("tr");
+        const corner = document.createElement("th");
+        corner.textContent = `${tbl.yAxis?.units || "Y"} \\ ${tbl.xAxis?.units || "X"}`;
+        hr.appendChild(corner);
+        for (let c = 0; c < workData.cols; c++) {
+          const th = document.createElement("th");
+          th.textContent = String(workData.xValues[c] ?? c);
+          hr.appendChild(th);
+        }
+        thead.appendChild(hr);
+        tableEl.appendChild(thead);
+
+        const tbody = document.createElement("tbody");
+        for (let r = 0; r < workData.rows; r++) {
+          const tr = document.createElement("tr");
+          const th = document.createElement("th");
+          th.textContent = String(workData.yValues[r] ?? r);
+          tr.appendChild(th);
+          for (let c = 0; c < workData.cols; c++) {
+            const td = document.createElement("td");
+            const val = workData.values[r][c];
+            const stockVal = stockData.values[r][c];
+            const colors = heatmapColors(val, min, max);
+            td.style.background = colors.bg;
+            td.style.color = colors.fg;
+            if (Math.abs(val - stockVal) > 1e-9) td.classList.add("cell-dirty");
+            if (state.selectedCell.r === r && state.selectedCell.c === c) td.classList.add("cell-selected");
+
+            const inp = document.createElement("input");
+            inp.type = "number";
+            inp.step = "any";
+            inp.className = "maps-cell-input";
+            inp.value = formatNumber(val, dec);
+            inp.title = `Stock: ${formatNumber(stockVal, dec)} ${units}`;
+            inp.addEventListener("focus", () => {
+              state.selectedCell = { r, c };
+            });
+            inp.addEventListener("change", () => {
+              const next = Number(inp.value);
+              if (!Number.isFinite(next)) return;
+              xdfLib.writeTableCell(state.workBin, tbl, r, c, next, baseOffset);
+              renderAll();
+            });
+            td.appendChild(inp);
+            tr.appendChild(td);
+          }
+          tbody.appendChild(tr);
+        }
+        tableEl.appendChild(tbody);
+        wrap.appendChild(tableEl);
+        host.appendChild(wrap);
+
+        // 3D Isometric Surface Canvas
+        const canvas = document.createElement("canvas");
+        canvas.className = "maps-surface-canvas";
+        canvas.width = 620;
+        canvas.height = 260;
+        host.appendChild(canvas);
+        renderSurface3D(canvas, workData, tbl.title, units);
+
+        hdr.querySelector("#maps-cell-plus").addEventListener("click", () => {
+          const { r, c } = state.selectedCell;
+          const cur = workData.values[r]?.[c];
+          if (cur === undefined) return;
+          xdfLib.writeTableCell(state.workBin, tbl, r, c, cur * 1.02, baseOffset);
+          renderAll();
+        });
+        hdr.querySelector("#maps-cell-minus").addEventListener("click", () => {
+          const { r, c } = state.selectedCell;
+          const cur = workData.values[r]?.[c];
+          if (cur === undefined) return;
+          xdfLib.writeTableCell(state.workBin, tbl, r, c, cur * 0.98, baseOffset);
+          renderAll();
+        });
+        hdr.querySelector("#maps-table-revert").addEventListener("click", () => {
+          for (let r = 0; r < stockData.rows; r++) {
+            for (let c = 0; c < stockData.cols; c++) {
+              xdfLib.writeTableCell(state.workBin, tbl, r, c, stockData.values[r][c], baseOffset);
+            }
+          }
+          renderAll();
+        });
+      }
+    }
+
+    function renderAll() {
+      renderItemList();
+      renderEditor();
+      renderDiffPanel();
+      const btnExport = $id("maps-export-bin");
+      const btnRevert = $id("maps-revert-all");
+      const hasBin = Boolean(state.workBin);
+      if (btnExport) btnExport.disabled = !hasBin;
+      if (btnRevert) btnRevert.disabled = !hasBin;
+    }
+
+    // Wire file inputs & buttons
+    $id("maps-load-demo")?.addEventListener("click", () => {
+      const demo = buildDemoMs45Fixture();
+      state.xdf = demo.xdf;
+      state.stockBin = demo.stockBin;
+      state.workBin = new Uint8Array(demo.stockBin);
+      state.binName = "ms45_demo_tuned.bin";
+      state.selectedKind = "table";
+      state.selectedIndex = 0;
+      state.categoryFilter = "all";
+      populateCategories();
+      setStatus(`Loaded ${demo.xdf.header.title} (${demo.xdf.tables.length} tables, ${demo.xdf.constants.length} scalars, ${demo.xdf.flags.length} flags)`);
+      renderAll();
+    });
+
+    $id("maps-xdf-file")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const xml = await file.text();
+        state.xdf = xdfLib.parseXdf(xml);
+        state.selectedKind = state.xdf.tables.length ? "table" : state.xdf.constants.length ? "constant" : null;
+        state.selectedIndex = state.selectedKind ? 0 : -1;
+        populateCategories();
+        setStatus(`Loaded XDF: ${state.xdf.header.title} (${state.xdf.tables.length} tables, ${state.xdf.constants.length} scalars, ${state.xdf.flags.length} flags)`);
+        renderAll();
+      } catch (err) {
+        setStatus(`XDF parse error: ${err.message}`);
+      }
+    });
+
+    $id("maps-bin-file")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      state.stockBin = bytes;
+      state.workBin = new Uint8Array(bytes);
+      state.binName = file.name.replace(/\.bin$/i, "") + "_tuned.bin";
+      setStatus(`Loaded stock binary: ${file.name} (${bytes.length.toLocaleString()} bytes)`);
+      renderAll();
+    });
+
+    $id("maps-tuned-file")?.addEventListener("change", async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (!state.stockBin) state.stockBin = new Uint8Array(bytes);
+      state.workBin = bytes;
+      state.binName = file.name;
+      setStatus(`Loaded working binary: ${file.name} (${bytes.length.toLocaleString()} bytes)`);
+      renderAll();
+    });
+
+    $id("maps-category")?.addEventListener("change", (e) => {
+      state.categoryFilter = e.target.value;
+      renderItemList();
+    });
+
+    $id("maps-search")?.addEventListener("input", (e) => {
+      state.search = e.target.value;
+      renderItemList();
+    });
+
+    $id("maps-revert-all")?.addEventListener("click", () => {
+      if (!state.stockBin) return;
+      state.workBin = new Uint8Array(state.stockBin);
+      setStatus("Reverted all edits back to stock binary.");
+      renderAll();
+    });
+
+    $id("maps-export-bin")?.addEventListener("click", () => {
+      if (!state.workBin) return;
+      const blob = new Blob([state.workBin], { type: "application/octet-stream" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = state.binName || "ms45_tuned.bin";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setStatus(`Exported ${a.download} (note: recalculate MS45 checksums before flashing).`);
+    });
+
+    renderAll();
+  }
+
+  return {
+    DEMO_MS45_XDF,
+    buildDemoMs45Fixture,
+    heatmapColors,
+    formatNumber,
+    renderSurface3D,
+    initMapsUi,
+  };
+});

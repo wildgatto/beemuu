@@ -32,8 +32,8 @@ Items tagged **`[offline-ready]`** can be implemented and unit-tested without co
 
 ### Milestone 5: Map Editing, XDF Support & Tune Management
 - [x] **TunerPro `.xdf` Parser** `[offline-ready]` — Parse community ms4x.net MS45.0/MS45.1 `.xdf` files directly in Rust/JS instead of hardcoding map offsets per software version.
-- [ ] **2D/3D Table & Scalar Editor** `[offline-ready]` — Edit fuel/MAF/lambda tables, base & VANOS-indexed ignition timing, VANOS cam targets, rev/speed limiters, pedal-to-torque (Sport button) curve, overrun/burble settings, and cold-start/SAP/readiness flags.
-- [ ] **Tune Diff & Version Manager** `[offline-ready]` — Side-by-side binary/table diff against your verified stock backup, tune notes/tags, and one-click revert to stock.
+- [x] **2D/3D Table & Scalar Editor** `[offline-ready]` — Edit fuel/MAF/lambda tables, base & VANOS-indexed ignition timing, VANOS cam targets, rev/speed limiters, pedal-to-torque (Sport button) curve, overrun/burble settings, and cold-start/SAP/readiness flags.
+- [x] **Tune Diff & Version Manager** `[offline-ready]` — Side-by-side binary/table diff against your verified stock backup, tune notes/tags, and one-click revert to stock.
 
 ### Milestone 6: Checksums, RSA Bypass & Safe Flashing (Write Path)
 > **Hardware prerequisite:** Before testing live writes on the car, acquire a spare used MS45.0 DME and a basic 12 V bench harness (power supply + OBD-II breakout) to validate flashing and recovery risk-free on a desk.

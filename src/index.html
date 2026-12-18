@@ -85,12 +85,50 @@
     <button class="tab" data-view="live" data-mode="basic" data-i18n="tab_live">Live Data</button>
     <button class="tab" data-view="logging" data-mode="advanced" data-i18n="tab_logging">Logging</button>
     <button class="tab" data-view="explorer" data-mode="developer" data-i18n="tab_explorer">Parameter Explorer</button>
+    <button class="tab" data-view="maps" data-mode="advanced">Calibration Maps</button>
     <button class="tab" data-view="info" data-mode="basic" data-i18n="tab_info">Vehicle Info</button>
     <button class="tab" data-view="snapshots" data-mode="advanced" data-i18n="tab_snapshots">Snapshots</button>
     <button class="tab" data-view="plugins" data-mode="basic">Plugins</button>
   </nav>
 
   <main class="content">
+    <section id="view-maps" class="view">
+      <div class="panel maps-panel">
+        <div class="maps-toolbar">
+          <div class="maps-toolbar-title">
+            <h2>Calibration Maps &amp; Tune Diff</h2>
+            <p id="maps-status" class="muted" role="status" aria-live="polite">Load a TunerPro .xdf definition and .bin file, or try the built-in MS45 demo.</p>
+          </div>
+          <div class="maps-toolbar-actions">
+            <button id="maps-load-demo" class="btn btn-primary btn-small" type="button">Load MS45 Demo</button>
+            <label class="btn btn-small">Load .xdf <input id="maps-xdf-file" type="file" accept=".xdf,.xml" hidden /></label>
+            <label class="btn btn-small">Load Stock .bin <input id="maps-bin-file" type="file" accept=".bin,.ori,.dat" hidden /></label>
+            <label class="btn btn-small">Load Tuned .bin <input id="maps-tuned-file" type="file" accept=".bin,.ori,.dat" hidden /></label>
+            <button id="maps-revert-all" class="btn btn-small" type="button" disabled>Revert All</button>
+            <button id="maps-export-bin" class="btn btn-small" type="button" disabled>Export Tuned .bin</button>
+          </div>
+        </div>
+
+        <div class="maps-workspace">
+          <aside class="maps-sidebar">
+            <select id="maps-category" aria-label="Filter map category">
+              <option value="all">All categories</option>
+            </select>
+            <input id="maps-search" type="search" placeholder="Search maps, scalars, flags…" aria-label="Search calibration items" />
+            <div id="maps-item-list" class="maps-item-list"></div>
+          </aside>
+
+          <div class="maps-main">
+            <div id="maps-editor-body" class="maps-editor-body"></div>
+            <div class="maps-diff-card">
+              <h3>Tune Diff vs Stock</h3>
+              <div id="maps-diff-body"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section id="view-plugins" class="view">
       <div class="panel plugin-panel">
         <h2>Community plugins</h2>
@@ -1218,6 +1256,7 @@
   <script src="js/marketplace_boot.js"></script>
   <script src="js/cbs_boot.js"></script>
   <script src="js/xdf_parser.js"></script>
+  <script src="js/maps_ui.js"></script>
 
   <!-- Command palette + shortcut reference (v6.0.0) -->
   <div id="shell-palette" class="shell-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="shell-palette-title">

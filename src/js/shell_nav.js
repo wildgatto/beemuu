@@ -40,6 +40,8 @@
       keywords: ["log", "record", "replay", "session", "csv", "export", "capture"] },
     { view: "explorer", group: "data", label: "Parameter Explorer", hint: "Probe local IDs and DIDs for new parameters",
       keywords: ["explorer", "probe", "parameter", "local id", "did", "hunt", "discover"] },
+    { view: "maps", group: "data", label: "Calibration Maps", hint: "Edit 2D/3D TunerPro .xdf/.bin maps and diff tunes",
+      keywords: ["map", "maps", "xdf", "bin", "tune", "tuning", "calibration", "ms45", "ignition", "fuel", "vanos", "diff"] },
     { view: "info", group: "vehicle", label: "Vehicle Info", hint: "VIN, mileage, Garage, cases, backup",
       keywords: ["vin", "mileage", "odometer", "garage", "record", "backup", "restore", "cases"] },
     { view: "snapshots", group: "vehicle", label: "Snapshots", hint: "Open, compare and share saved sessions",
