@@ -473,6 +473,478 @@ window.beeemuuSignalIndexData = {
       ]
     },
     {
+      "id": "e85_ms45_kwp_factory",
+      "label": "E85 Z4 M54 — MS45.0 KWP2000 Factory (0x21/0x22 + OBD-II) [PRG]",
+      "param": [
+        {
+          "decode": "u16_quarter",
+          "id": "rpm_obd",
+          "label": "Engine speed (OBD)",
+          "max": 7000.0,
+          "min": 0.0,
+          "query": "obd:0C",
+          "target": 18,
+          "unit": "rpm"
+        },
+        {
+          "decode": "u16_div100",
+          "id": "maf_obd",
+          "label": "Mass air flow (OBD)",
+          "max": 300.0,
+          "min": 0.0,
+          "query": "obd:10",
+          "target": 18,
+          "unit": "g/s"
+        },
+        {
+          "decode": "temp_u8",
+          "id": "coolant_obd",
+          "label": "Coolant temp (OBD)",
+          "max": 150.0,
+          "min": -40.0,
+          "query": "obd:05",
+          "target": 18,
+          "unit": "°C"
+        },
+        {
+          "decode": "temp_u8",
+          "id": "iat_obd",
+          "label": "Intake air temp (OBD)",
+          "max": 80.0,
+          "min": -40.0,
+          "query": "obd:0F",
+          "target": 18,
+          "unit": "°C"
+        },
+        {
+          "decode": "timing_u8",
+          "id": "timing_obd",
+          "label": "Ignition timing advance (OBD)",
+          "max": 60.0,
+          "min": -20.0,
+          "query": "obd:0E",
+          "target": 18,
+          "unit": "°"
+        },
+        {
+          "decode": "fuel_trim_u8",
+          "id": "stft_b1",
+          "label": "STFT Bank 1 (OBD)",
+          "max": 25.0,
+          "min": -25.0,
+          "query": "obd:06",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "fuel_trim_u8",
+          "id": "ltft_b1",
+          "label": "LTFT Bank 1 (OBD)",
+          "max": 25.0,
+          "min": -25.0,
+          "query": "obd:07",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "fuel_trim_u8",
+          "id": "stft_b2",
+          "label": "STFT Bank 2 (OBD)",
+          "max": 25.0,
+          "min": -25.0,
+          "query": "obd:08",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "fuel_trim_u8",
+          "id": "ltft_b2",
+          "label": "LTFT Bank 2 (OBD)",
+          "max": 25.0,
+          "min": -25.0,
+          "query": "obd:09",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "u8_enum",
+          "id": "ms45_ews_sync_mode",
+          "label": "EWS3 Sync Status (STATUS_SYNC_MODE 21 06)",
+          "max": 33.0,
+          "min": 0.0,
+          "query": "local:06",
+          "target": 18,
+          "unit": ""
+        },
+        {
+          "decode": "u8_enum",
+          "id": "ms45_ews_lock",
+          "label": "EWS Immobiliser Lock (STATUS_EWS_LOCK 21 49)",
+          "max": 1.0,
+          "min": 0.0,
+          "query": "local:49",
+          "target": 18,
+          "unit": ""
+        },
+        {
+          "decode": "u16",
+          "id": "ms45_readiness_raw",
+          "label": "OBD Readiness Flags (STATUS_READINESS 21 05)",
+          "max": 65535.0,
+          "min": 0.0,
+          "query": "local:05",
+          "target": 18,
+          "unit": "raw"
+        },
+        {
+          "decode": "temp_u8",
+          "id": "ms45_kwp_iat",
+          "label": "Intake Air Temp Raw (STATUS_AN_LUFTTEMPERATUR 21 54)",
+          "max": 120.0,
+          "min": -40.0,
+          "query": "local:54",
+          "target": 18,
+          "unit": "°C"
+        },
+        {
+          "decode": "temp_u8",
+          "id": "ms45_kwp_coolant",
+          "label": "Engine Coolant Temp Raw (STATUS_MOTORTEMPERATUR 21 55)",
+          "max": 150.0,
+          "min": -40.0,
+          "query": "local:55",
+          "target": 18,
+          "unit": "°C"
+        },
+        {
+          "decode": "u8_tenths",
+          "id": "ms45_kwp_ubatt",
+          "label": "Battery Voltage KWP (STATUS_UBATT 21 A3)",
+          "max": 16.0,
+          "min": 8.0,
+          "query": "local:A3",
+          "target": 18,
+          "unit": "V"
+        },
+        {
+          "decode": "u16_div100",
+          "id": "ms45_kwp_inj_time",
+          "label": "Injection Pulse Raw (STATUS_ZEIT_EINSPRITZ 21 4C)",
+          "max": 50.0,
+          "min": 0.0,
+          "query": "local:4C",
+          "target": 18,
+          "unit": "ms"
+        },
+        {
+          "decode": "percent_a",
+          "id": "ms45_kwp_o2_heat_v1",
+          "label": "O2 Heater Pre-Cat B1 (STATUS_L_SONDE_HEIZUNG_V_1 21 44)",
+          "max": 100.0,
+          "min": 0.0,
+          "query": "local:44",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "percent_a",
+          "id": "ms45_kwp_o2_heat_v2",
+          "label": "O2 Heater Pre-Cat B2 (STATUS_L_SONDE_HEIZUNG_V_2 21 43)",
+          "max": 100.0,
+          "min": 0.0,
+          "query": "local:43",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "percent_a",
+          "id": "ms45_kwp_o2_heat_h1",
+          "label": "O2 Heater Post-Cat B1 (STATUS_L_SONDE_HEIZUNG_H_1 21 42)",
+          "max": 100.0,
+          "min": 0.0,
+          "query": "local:42",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "percent_a",
+          "id": "ms45_kwp_o2_heat_h2",
+          "label": "O2 Heater Post-Cat B2 (STATUS_L_SONDE_HEIZUNG_H_2 21 41)",
+          "max": 100.0,
+          "min": 0.0,
+          "query": "local:41",
+          "target": 18,
+          "unit": "%"
+        },
+        {
+          "decode": "u8_enum",
+          "id": "ms45_sys_sec_air",
+          "label": "Secondary Air System Check (21 20)",
+          "max": 7.0,
+          "min": 0.0,
+          "query": "local:20",
+          "target": 18,
+          "unit": ""
+        },
+        {
+          "decode": "u8_enum",
+          "id": "ms45_sys_dmtl",
+          "label": "DMTL EVAP Leak Check (21 DA)",
+          "max": 7.0,
+          "min": 0.0,
+          "query": "local:DA",
+          "target": 18,
+          "unit": ""
+        },
+        {
+          "decode": "u8_enum",
+          "id": "ms45_sys_o2",
+          "label": "O2 Sensor System Check (21 DF)",
+          "max": 7.0,
+          "min": 0.0,
+          "query": "local:DF",
+          "target": 18,
+          "unit": ""
+        },
+        {
+          "decode": "s16",
+          "id": "ms45_rough_cyl1",
+          "label": "Roughness Cyl 1 (22 4003 @0)",
+          "max": 500.0,
+          "min": -500.0,
+          "query": "did:4003",
+          "target": 18,
+          "unit": "raw"
+        },
+        {
+          "decode": "s16",
+          "id": "ms45_rough_cyl2",
+          "label": "Roughness Cyl 2 (22 4003 @2)",
+          "max": 500.0,
+          "min": -500.0,
+          "query": "did:4003",
+          "target": 18,
+          "unit": "raw"
+        },
+        {
+          "decode": "s16",
+          "id": "ms45_rough_cyl3",
+          "label": "Roughness Cyl 3 (22 4003 @4)",
+          "max": 500.0,
+          "min": -500.0,
+          "query": "did:4003",
+          "target": 18,
+          "unit": "raw"
+        },
+        {
+          "decode": "s16",
+          "id": "ms45_rough_cyl4",
+          "label": "Roughness Cyl 4 (22 4003 @6)",
+          "max": 500.0,
+          "min": -500.0,
+          "query": "did:4003",
+          "target": 18,
+          "unit": "raw"
+        },
+        {
+          "decode": "s16",
+          "id": "ms45_rough_cyl5",
+          "label": "Roughness Cyl 5 (22 4003 @8)",
+          "max": 500.0,
+          "min": -500.0,
+          "query": "did:4003",
+          "target": 18,
+          "unit": "raw"
+        },
+        {
+          "decode": "s16",
+          "id": "ms45_rough_cyl6",
+          "label": "Roughness Cyl 6 (22 4003 @10)",
+          "max": 500.0,
+          "min": -500.0,
+          "query": "did:4003",
+          "target": 18,
+          "unit": "raw"
+        },
+        {
+          "decode": "s16",
+          "id": "ms45_vanos_in_adapt",
+          "label": "VANOS Intake Cam Adaptation (22 4006 @0)",
+          "max": 500.0,
+          "min": -500.0,
+          "query": "did:4006",
+          "target": 18,
+          "unit": "raw"
+        },
+        {
+          "decode": "s16",
+          "id": "ms45_vanos_ex_adapt",
+          "label": "VANOS Exhaust Cam Adaptation (22 4006 @2)",
+          "max": 500.0,
+          "min": -500.0,
+          "query": "did:4006",
+          "target": 18,
+          "unit": "raw"
+        },
+        {
+          "decode": "s16",
+          "id": "ms45_mix_adapt_b1",
+          "label": "Mixture Adaptation Bank 1 (22 400A @0)",
+          "max": 500.0,
+          "min": -500.0,
+          "query": "did:400A",
+          "target": 18,
+          "unit": "raw"
+        },
+        {
+          "decode": "s16",
+          "id": "ms45_mix_adapt_b2",
+          "label": "Mixture Adaptation Bank 2 (22 400A @2)",
+          "max": 500.0,
+          "min": -500.0,
+          "query": "did:400A",
+          "target": 18,
+          "unit": "raw"
+        }
+      ]
+    },
+    {
+      "id": "e85_dsc_mk60_factory",
+      "label": "E85 Z4 Chassis — DSC MK60 (0x29 KWP2000 0x21/0x22) [PRG]",
+      "param": [
+        {
+          "decode": "u8",
+          "id": "dme_speed",
+          "label": "Vehicle speed (DME ref)",
+          "max": 300.0,
+          "min": 0.0,
+          "query": "obd:0D",
+          "target": 18,
+          "unit": "km/h"
+        },
+        {
+          "decode": "u16_quarter",
+          "id": "dme_rpm",
+          "label": "Engine speed (DME ref)",
+          "max": 7000.0,
+          "min": 0.0,
+          "query": "obd:0C",
+          "target": 18,
+          "unit": "rpm"
+        },
+        {
+          "decode": "u16",
+          "id": "dsc_wheel_fl",
+          "label": "Wheel Speed FL (21 07 @0)",
+          "max": 65535.0,
+          "min": 0.0,
+          "query": "local:07",
+          "target": 41,
+          "unit": "raw"
+        },
+        {
+          "decode": "u16",
+          "id": "dsc_wheel_fr",
+          "label": "Wheel Speed FR (21 07 @2)",
+          "max": 65535.0,
+          "min": 0.0,
+          "query": "local:07",
+          "target": 41,
+          "unit": "raw"
+        },
+        {
+          "decode": "u16",
+          "id": "dsc_wheel_rl",
+          "label": "Wheel Speed RL (21 07 @4)",
+          "max": 65535.0,
+          "min": 0.0,
+          "query": "local:07",
+          "target": 41,
+          "unit": "raw"
+        },
+        {
+          "decode": "u16",
+          "id": "dsc_wheel_rr",
+          "label": "Wheel Speed RR (21 07 @6)",
+          "max": 65535.0,
+          "min": 0.0,
+          "query": "local:07",
+          "target": 41,
+          "unit": "raw"
+        },
+        {
+          "decode": "u8",
+          "id": "dsc_switches",
+          "label": "DSC Switches & Brake Light (STATUS_SCHALTER 21 05)",
+          "max": 255.0,
+          "min": 0.0,
+          "query": "local:05",
+          "target": 41,
+          "unit": "bits"
+        },
+        {
+          "decode": "s16",
+          "id": "dsc_sensors",
+          "label": "Yaw / Lat-G / Pressure Block (STATUS_SENSOREN 21 06)",
+          "max": 32767.0,
+          "min": -32768.0,
+          "query": "local:06",
+          "target": 41,
+          "unit": "raw"
+        },
+        {
+          "decode": "s16",
+          "id": "dsc_sensor_offsets",
+          "label": "DSC Sensor Zero Offsets (STATUS_SENSOREN_OFFSET 21 02)",
+          "max": 32767.0,
+          "min": -32768.0,
+          "query": "local:02",
+          "target": 41,
+          "unit": "raw"
+        },
+        {
+          "decode": "u8",
+          "id": "dsc_rpa_status",
+          "label": "Flat Tire Monitor RPA (STATUS_LESEN_RPA 21 04)",
+          "max": 255.0,
+          "min": 0.0,
+          "query": "local:04",
+          "target": 41,
+          "unit": "raw"
+        },
+        {
+          "decode": "s16",
+          "id": "dsc_can_lws_angle",
+          "label": "Steering Angle Sensor CAN LWS (22 01F5)",
+          "max": 32767.0,
+          "min": -32768.0,
+          "query": "did:01F5",
+          "target": 41,
+          "unit": "raw"
+        },
+        {
+          "decode": "u16",
+          "id": "dsc_can_dme1",
+          "label": "DME-to-DSC CAN Frame 1 (22 0316)",
+          "max": 65535.0,
+          "min": 0.0,
+          "query": "did:0316",
+          "target": 41,
+          "unit": "raw"
+        },
+        {
+          "decode": "u16",
+          "id": "dsc_can_egs1",
+          "label": "EGS-to-DSC CAN Frame 1 (22 043F)",
+          "max": 65535.0,
+          "min": 0.0,
+          "query": "did:043F",
+          "target": 41,
+          "unit": "raw"
+        }
+      ]
+    },
+    {
       "id": "e70_n62_example",
       "label": "E70 X5 4.8i (N62B48) — example, verify before trusting",
       "param": [
