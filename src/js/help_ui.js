@@ -219,6 +219,7 @@
             "Bench smoke-test the cloned spare on connector X60001 (+12 V pins 1, 7, 8; GND pins 5, 6; K-Line pin 3) with Identify DME before installing in the car.",
             "When swapping between OEM STOCK and TEST CLONE DMEs after driving, run EWS3 Rolling-Code Sync (Key ON, 0 RPM, ≥ 12.0 V, confirmation phrase), turn key OFF for 10 seconds, then start.",
             "Run EWS3 Dry-Run Pre-Check first and verify the exact MS45.0 routine ID on your bench DME before live car execution.",
+            "OSID-Verified Binary Patcher: load user-supplied JSON patch specs with expected_osid, original_hex, and patched_hex — BeeEmUu refuses to modify any file unless 100% of stock bytes match, auto-creates a verified .bak backup, and supports 1-click revert.",
           ],
         },
       ],

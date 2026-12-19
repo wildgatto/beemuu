@@ -88,3 +88,33 @@ test("dme_clone_ui.js is CSP-safe (no eval, new Function, or inline event handle
   assert.doesNotMatch(src, /new\s+Function\s*\(/);
   assert.doesNotMatch(src, /onclick\s*=/i);
 });
+
+test("buildSamplePatchSpecJson produces valid JSON schema with expected_osid and hunks", () => {
+  const parsed = JSON.parse(cloneUi.buildSamplePatchSpecJson());
+  assert.equal(parsed.schema_version, 1);
+  assert.equal(parsed.expected_osid, "4560BN00");
+  assert.equal(parsed.expected_bin_size, 1048576);
+  assert.ok(Array.isArray(parsed.hunks) && parsed.hunks.length === 1);
+});
+
+test("renderPatchReportHtml renders ready, applied, and blocked states cleanly", () => {
+  const readyHtml = cloneUi.renderPatchReportHtml(cloneUi.buildDemoPatchReport());
+  assert.match(readyHtml, /READY TO APPLY/);
+  assert.match(readyHtml, /0x040100/);
+  assert.match(readyHtml, /4560BN00/);
+
+  const blockedHtml = cloneUi.renderPatchReportHtml({
+    action: "apply",
+    succeeded: false,
+    state: "blocked",
+    patch_name: "Bad OSID Patch",
+    detected_variant: "MS45.0",
+    detected_osid: "4560BO00",
+    input_sha256: "abcdef0123456789",
+    hunks: [],
+    blockers: ["OSID mismatch: binary is '4560BO00', patch requires '4560BN00'."],
+    warnings: [],
+  });
+  assert.match(blockedHtml, /BLOCKED — REFUSED TO MODIFY BINARY/);
+  assert.match(blockedHtml, /OSID mismatch/);
+});

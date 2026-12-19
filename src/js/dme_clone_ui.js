@@ -245,6 +245,93 @@
     );
   }
 
+  function buildSamplePatchSpecJson() {
+    return JSON.stringify(
+      {
+        schema_version: 1,
+        name: "Custom MS45.0 OSID-Verified Patch (Template)",
+        description: "Replace offset/bytes with your verified OSID patch definition. BeeEmUu refuses to apply unless every original_hex byte matches 100%.",
+        target_variant: "MS45.0",
+        expected_osid: "4560BN00",
+        expected_bin_size: 1048576,
+        hunks: [
+          {
+            label: "Example Switch / Table Entry",
+            offset: "0x040100",
+            original_hex: "11 22 33 44",
+            patched_hex: "AA BB CC DD",
+          },
+        ],
+      },
+      null,
+      2
+    );
+  }
+
+  function buildDemoPatchReport() {
+    return {
+      action: "verify",
+      succeeded: true,
+      state: "ready_to_apply",
+      patch_name: "Demo MS45.0 Calibration Switch Patch",
+      detected_variant: "Siemens MS45.0 (E85/E83 M54 Narrowband)",
+      detected_osid: "4560BN00",
+      bin_size_bytes: 1048576,
+      input_sha256: "11223344556677889900aabbccddeeff11223344556677889900aabbccddeeff",
+      output_sha256: null,
+      backup_path: null,
+      output_path: null,
+      hunks: [
+        {
+          label: "Example Switch / Table Entry",
+          offset: 0x040100,
+          offset_hex: "0x040100",
+          length: 4,
+          status: "matches_original",
+          expected_original_hex: "11 22 33 44",
+          expected_patched_hex: "AA BB CC DD",
+          actual_hex: "11 22 33 44",
+        },
+      ],
+      blockers: [],
+      warnings: [],
+    };
+  }
+
+  function renderPatchReportHtml(rep) {
+    if (!rep) return "";
+    const stateLabel =
+      rep.state === "ready_to_apply"
+        ? "READY TO APPLY (100% STOCK BYTE MATCH)"
+        : rep.state === "already_applied"
+          ? "APPLIED (100% PATCHED BYTE MATCH — REVERTABLE)"
+          : "BLOCKED — REFUSED TO MODIFY BINARY";
+    const rows = (rep.hunks || [])
+      .map(
+        (h) =>
+          `<tr><td>${escapeHtml(h.label)}</td><td><code>${escapeHtml(h.offset_hex)}</code> (${h.length} B)</td><td><strong>${escapeHtml(String(h.status || "").toUpperCase())}</strong></td><td><code>${escapeHtml(h.expected_original_hex)}</code></td><td><code>${escapeHtml(h.actual_hex)}</code></td></tr>`
+      )
+      .join("");
+    const blockersHtml = (rep.blockers || []).length
+      ? `<ul>${rep.blockers.map((b) => `<li><strong>BLOCKER:</strong> ${escapeHtml(b)}</li>`).join("")}</ul>`
+      : "";
+    const warningsHtml = (rep.warnings || []).length
+      ? `<ul>${rep.warnings.map((w) => `<li><strong>Note:</strong> ${escapeHtml(w)}</li>`).join("")}</ul>`
+      : "";
+    const filesHtml = [
+      rep.backup_path ? `<p class="muted">Auto-Backup (.bak): <code>${escapeHtml(rep.backup_path)}</code></p>` : "",
+      rep.output_path ? `<p class="muted">Output File: <code>${escapeHtml(rep.output_path)}</code> (SHA-256 <code>${escapeHtml(String(rep.output_sha256 || "").slice(0, 16))}…</code>)</p>` : "",
+    ].join("");
+    return (
+      `<p><strong>${escapeHtml(String(rep.action || "verify").toUpperCase())}: ${escapeHtml(stateLabel)}</strong> — ${escapeHtml(rep.patch_name)}</p>` +
+      `<p>Variant: <strong>${escapeHtml(rep.detected_variant)}</strong> | OSID: <code>${escapeHtml(rep.detected_osid || "unknown")}</code> | Input SHA-256: <code>${escapeHtml(String(rep.input_sha256 || "").slice(0, 16))}…</code></p>` +
+      `<table class="data-table"><thead><tr><th>Hunk</th><th>Offset</th><th>Status</th><th>Expected Stock</th><th>Actual Bytes</th></tr></thead><tbody>${rows}</tbody></table>` +
+      blockersHtml +
+      warningsHtml +
+      filesHtml
+    );
+  }
+
   function renderBenchPinoutAndChecklistHtml() {
     const rows = MS45_BENCH_PINOUT.map(
       (p) =>
@@ -402,6 +489,85 @@
         triggerEwsSync(true);
       });
     }
+    const patchBadge = document.getElementById("bin-patch-badge");
+    const patchDetails = document.getElementById("bin-patch-details");
+    const patchJsonEl = document.getElementById("bin-patch-json");
+
+    const patchTplBtn = document.getElementById("bin-patch-template-btn");
+    if (patchTplBtn && patchJsonEl) {
+      patchTplBtn.addEventListener("click", function () {
+        patchJsonEl.value = buildSamplePatchSpecJson();
+        showResult(patchBadge, patchDetails, "Loaded OSID-verified patch JSON template.", "");
+        if (patchDetails) patchDetails.hidden = true;
+      });
+    }
+
+    const patchDemoBtn = document.getElementById("bin-patch-demo-btn");
+    if (patchDemoBtn) {
+      patchDemoBtn.addEventListener("click", function () {
+        if (patchJsonEl && !patchJsonEl.value.trim()) {
+          patchJsonEl.value = buildSamplePatchSpecJson();
+        }
+        showResult(
+          patchBadge,
+          patchDetails,
+          "Loaded offline OSID-Verified Binary Patcher demo.",
+          renderPatchReportHtml(buildDemoPatchReport())
+        );
+      });
+    }
+
+    async function runBinaryPatchAction(mode) {
+      const binPath = ((document.getElementById("bin-patch-in-path") || {}).value || "").trim();
+      const outPath = ((document.getElementById("bin-patch-out-path") || {}).value || "").trim();
+      const bakPath = ((document.getElementById("bin-patch-bak-path") || {}).value || "").trim();
+      const patchJson = (patchJsonEl ? patchJsonEl.value : "").trim();
+      if (!binPath || !patchJson) {
+        showResult(patchBadge, patchDetails, "Provide both target .bin path and patch spec JSON.", "");
+        if (patchDetails) patchDetails.hidden = true;
+        return;
+      }
+      if ((mode === "apply" || mode === "revert") && !outPath) {
+        showResult(patchBadge, patchDetails, "Provide an Output .bin path before applying or reverting.", "");
+        if (patchDetails) patchDetails.hidden = true;
+        return;
+      }
+      try {
+        let res;
+        if (mode === "verify") {
+          res = await invokeTauri("verify_binary_patch", { binPath, patchJson });
+        } else if (mode === "apply") {
+          res = await invokeTauri("apply_binary_patch", {
+            binPath,
+            outputPath: outPath,
+            backupPath: bakPath || null,
+            patchJson,
+          });
+        } else {
+          res = await invokeTauri("revert_binary_patch", {
+            binPath,
+            outputPath: outPath,
+            patchJson,
+          });
+        }
+        showResult(
+          patchBadge,
+          patchDetails,
+          res.succeeded ? `Binary patch ${mode} succeeded (${res.state}).` : `Binary patch ${mode} BLOCKED — zero bytes written.`,
+          renderPatchReportHtml(res)
+        );
+      } catch (err) {
+        showResult(patchBadge, patchDetails, `Error: ${err.message || err}`, `<p>${escapeHtml(err.message || err)}</p>`);
+      }
+    }
+
+    const patchVerifyBtn = document.getElementById("bin-patch-verify-btn");
+    if (patchVerifyBtn) patchVerifyBtn.addEventListener("click", () => runBinaryPatchAction("verify"));
+    const patchApplyBtn = document.getElementById("bin-patch-apply-btn");
+    if (patchApplyBtn) patchApplyBtn.addEventListener("click", () => runBinaryPatchAction("apply"));
+    const patchRevertBtn = document.getElementById("bin-patch-revert-btn");
+    if (patchRevertBtn) patchRevertBtn.addEventListener("click", () => runBinaryPatchAction("revert"));
+
     const ewsRunBtn = document.getElementById("ews3-sync-run-btn");
     if (ewsRunBtn) {
       ewsRunBtn.addEventListener("click", function () {
@@ -430,6 +596,9 @@
     renderCompatibilityReportHtml,
     renderEwsSyncReportHtml,
     renderBenchPinoutAndChecklistHtml,
+    buildSamplePatchSpecJson,
+    buildDemoPatchReport,
+    renderPatchReportHtml,
     initDmeCloneUi,
   };
 });

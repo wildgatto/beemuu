@@ -333,6 +333,45 @@ pub async fn run_ews3_rolling_code_sync(
     })
 }
 
+/// Read-only verification of a user-supplied JSON binary patch spec against a
+/// `.bin` file (enforces OSID, size, byte-swap, and 100% pre-byte match).
+#[tauri::command]
+pub async fn verify_binary_patch(
+    bin_path: String,
+    patch_json: String,
+) -> Result<protocol::bin_patcher::PatchReport, String> {
+    protocol::bin_patcher::verify_patch_file(&bin_path, &patch_json)
+}
+
+/// Apply an OSID-verified binary patch spec to a `.bin` file. Refuses unless
+/// 100% of stock pre-bytes match, and automatically creates + verifies a
+/// SHA-256 stock `.bak` backup before writing `output_path`.
+#[tauri::command]
+pub async fn apply_binary_patch(
+    bin_path: String,
+    output_path: String,
+    backup_path: Option<String>,
+    patch_json: String,
+) -> Result<protocol::bin_patcher::PatchReport, String> {
+    protocol::bin_patcher::apply_patch_file(
+        &bin_path,
+        &output_path,
+        backup_path.as_deref(),
+        &patch_json,
+    )
+}
+
+/// Revert a previously applied OSID-verified binary patch spec. Refuses unless
+/// 100% of patched bytes match before writing restored `output_path`.
+#[tauri::command]
+pub async fn revert_binary_patch(
+    bin_path: String,
+    output_path: String,
+    patch_json: String,
+) -> Result<protocol::bin_patcher::PatchReport, String> {
+    protocol::bin_patcher::revert_patch_file(&bin_path, &output_path, &patch_json)
+}
+
 /// Inspect a BMW SP-Daten `.0PA` (program) or `.0DA` (calibration) file
 /// without writing any output.
 #[tauri::command]

@@ -326,6 +326,31 @@
                 <div id="dme-clone-pinout-details"></div>
               </details>
             </div>
+
+            <div class="maps-vault-card">
+              <h3>OSID-Verified Binary Patcher (Strict Pre-Byte Match + Backup + Revert) <button class="btn btn-small" type="button" data-help-topic="dme_clone" title="Help: OSID-Verified Binary Patcher">?</button></h3>
+              <div class="maps-preflight-row">
+                <label for="bin-patch-in-path">Target .bin</label>
+                <input id="bin-patch-in-path" type="text" placeholder="~/beeemuu-exports/clone-vault/test_clone_1024k.bin" />
+                <label for="bin-patch-out-path">Output .bin</label>
+                <input id="bin-patch-out-path" type="text" placeholder="~/beeemuu-exports/clone-vault/test_clone_patched.bin" />
+                <label for="bin-patch-bak-path">Backup .bak (opt)</label>
+                <input id="bin-patch-bak-path" type="text" placeholder="Auto: <input>.stock.<sha8>.bak" />
+              </div>
+              <div class="maps-preflight-row">
+                <label for="bin-patch-json">Patch Spec JSON</label>
+                <textarea id="bin-patch-json" rows="4" style="width:100%;font-family:monospace;font-size:12px" placeholder="Paste your OSID-verified JSON patch spec here, or click Load Sample Template…"></textarea>
+              </div>
+              <div class="maps-preflight-row">
+                <button id="bin-patch-template-btn" class="btn btn-small" type="button">Load Sample Template</button>
+                <button id="bin-patch-demo-btn" class="btn btn-small" type="button">Load Offline Demo</button>
+                <button id="bin-patch-verify-btn" class="btn btn-primary btn-small" type="button">Verify Patch (Read-Only)</button>
+                <button id="bin-patch-apply-btn" class="btn btn-small" type="button">Apply Patch (Auto-Backup)</button>
+                <button id="bin-patch-revert-btn" class="btn btn-small" type="button">Revert Patch</button>
+              </div>
+              <span id="bin-patch-badge" class="muted" role="status" aria-live="polite">Fail-closed: verifies OSID, size, byte-swap, and 100% of original_hex bytes before writing any byte; auto-saves verified .bak backup.</span>
+              <div id="bin-patch-details" class="maps-fingerprint-details" hidden></div>
+            </div>
           </div>
         </div>
       </div>

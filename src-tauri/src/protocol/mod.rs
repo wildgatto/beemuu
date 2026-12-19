@@ -3,6 +3,7 @@
 
 pub mod audit;
 pub mod backup;
+pub mod bin_patcher;
 pub mod checksum;
 pub mod dme_clone;
 pub mod fingerprint;
