@@ -251,10 +251,12 @@ pub fn read_ident(t: &mut dyn Ds2Transport, addr: u8) -> Result<Vec<u8>, String>
     Ok(payload[1..].to_vec())
 }
 
-/// Read DS2 stored 8-bit fault codes (`0x04 0x00`) and resolve descriptions
-/// via BeeEmUu's module-scoped DTC overlay (`"EGS:01"`, `"GM5:B4"`, etc.).
-pub fn read_dtcs(t: &mut dyn Ds2Transport, addr: u8) -> Result<Vec<Ds2Dtc>, String> {
-    let payload = send_command(t, addr, &[0x04, 0x00])?;
+/// Decode a DS2 `0x04 0x00` ReadDTCs payload (starting with `0xA0` ACK).
+///
+/// Supports both standard 2-byte DS2 entries (`A0 <count> [code status]*`) and
+/// ZKE5 / GM5 (`0x00`, `ZKE5_S12`) 4-byte padded entries verified from live
+/// 2005 E85 Z4 traces (`00 09 A0 01 00 00 0D 21 84` → fault `0x0D`, status `0x21`).
+pub fn decode_dtcs_payload(addr: u8, payload: &[u8]) -> Result<Vec<Ds2Dtc>, String> {
     if payload.first() != Some(&DS2_ACK) {
         return Err(format!("DS2 read_dtcs rejected: {:02X?}", payload));
     }
@@ -263,9 +265,44 @@ pub fn read_dtcs(t: &mut dyn Ds2Transport, addr: u8) -> Result<Vec<Ds2Dtc>, Stri
         return Ok(Vec::new());
     }
     let count = body[0] as usize;
+    if count == 0 {
+        return Ok(Vec::new());
+    }
     let prefix = module_prefix(addr);
     let mut out = Vec::with_capacity(count);
-    let mut i = 1;
+
+    // ZKE5_S12 (GM5 0x00) packs 24-bit zero-extended code + status (4 bytes/entry):
+    // e.g. [0x01, 0x00, 0x00, 0x0D, 0x21].
+    if body.len() == 1 + 4 * count && body.get(1) == Some(&0x00) && body.get(2) == Some(&0x00) {
+        let mut i = 1;
+        while i + 3 < body.len() && out.len() < count {
+            let code_byte = body[i + 2];
+            let status = body[i + 3];
+            let code = format!("{code_byte:02X}");
+            let scoped_key = format!("{prefix}:{code}");
+            let text = crate::data::dtc::lookup(&scoped_key);
+            out.push(Ds2Dtc {
+                module: prefix.to_string(),
+                code,
+                status,
+                text,
+            });
+            i += 4;
+        }
+        return Ok(out);
+    }
+
+    // Some ZKE5 revisions emit a single 2-byte 0x00 0x00 header before 2-byte entries.
+    let mut i = if addr == 0x00
+        && body.len() == 3 + 2 * count
+        && body.get(1) == Some(&0x00)
+        && body.get(2) == Some(&0x00)
+    {
+        3
+    } else {
+        1
+    };
+
     while i + 1 < body.len() && out.len() < count {
         let code_byte = body[i];
         let status = body[i + 1];
@@ -281,6 +318,13 @@ pub fn read_dtcs(t: &mut dyn Ds2Transport, addr: u8) -> Result<Vec<Ds2Dtc>, Stri
         i += 2;
     }
     Ok(out)
+}
+
+/// Read DS2 stored 8-bit fault codes (`0x04 0x00`) and resolve descriptions
+/// via BeeEmUu's module-scoped DTC overlay (`"EGS:01"`, `"GM5:0D"`, etc.).
+pub fn read_dtcs(t: &mut dyn Ds2Transport, addr: u8) -> Result<Vec<Ds2Dtc>, String> {
+    let payload = send_command(t, addr, &[0x04, 0x00])?;
+    decode_dtcs_payload(addr, &payload)
 }
 
 /// Clear DS2 fault memory (`0x05 0x01`).
@@ -495,5 +539,19 @@ mod tests {
         assert_eq!(act, vec![0x00]);
         let lsz_act = run_actuator(&mut bus, 0xD0, &[0x0C, 0x00, 0x01]).unwrap();
         assert_eq!(lsz_act, vec![0x00]);
+    }
+
+    #[test]
+    fn zke5_gm5_live_four_byte_dtc_frame_decodes_0d() {
+        // Live 2005 E85 Z4 GM5 (ZKE5_S12) frame from IFH.TRC:
+        // 00 09 A0 01 00 00 0D 21 84
+        let raw = [0x00u8, 0x09, 0xA0, 0x01, 0x00, 0x00, 0x0D, 0x21, 0x84];
+        let frame = parse_frame(&raw).unwrap();
+        assert_eq!(frame.address, 0x00);
+        let dtcs = decode_dtcs_payload(frame.address, &frame.payload).unwrap();
+        assert_eq!(dtcs.len(), 1);
+        assert_eq!(dtcs[0].module, "GM5");
+        assert_eq!(dtcs[0].code, "0D");
+        assert_eq!(dtcs[0].status, 0x21);
     }
 }

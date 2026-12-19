@@ -111,6 +111,7 @@
 "GM5:09" = "ZKE3 GM5: Codierung Block 1 oder Block 2 nicht erfolgt"
 "GM5:0A" = "ZKE3 GM5: Codierung Block 0 nicht korrekt"
 "GM5:0B" = "ZKE3 GM5: Codierung Block 1 oder Block 2 nicht korrekt"
+"GM5:0D" = "ZKE5 GM5: Window anti-trap strip interruption (Fensterheber Einklemmschutzleiste)"
 "GM5:30" = "ZKE3 GM5: Wischerschalter, Potentiometer"
 "GM5:31" = "ZKE3 GM5: Wischermotor blockiert, Rueckstellkontakt, Wischerrelais"
 "GM5:32" = "ZKE3 GM5: Wascherpumpe Unterbrechung"

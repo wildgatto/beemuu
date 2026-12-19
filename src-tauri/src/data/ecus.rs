@@ -35,6 +35,8 @@ pub const ECUS: &[EcuDef] = &[
     EcuDef { address: 0x78, name: "IHKA",  description: "Climate control" },
     EcuDef { address: 0x01, name: "ACSM",  description: "Crash safety module (airbags)" },
     EcuDef { address: 0x30, name: "EPS",   description: "Electric power steering" },
+    EcuDef { address: 0x37, name: "EPS",   description: "Electric power steering (E85 Z4 EPS_85_2)" },
+    EcuDef { address: 0xA4, name: "SIM",   description: "Safety & Information Module (E85 Z4 SIM85 airbags)" },
     EcuDef { address: 0x64, name: "PDC",   description: "Park distance control" },
     EcuDef { address: 0x65, name: "SZL",   description: "Steering column switch cluster" },
     EcuDef { address: 0x70, name: "RAD",   description: "Radio / head unit" },

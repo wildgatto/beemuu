@@ -43,6 +43,9 @@ pub struct KdcanTransport {
     /// it directly is a v0.13.0-era hook for a future UI to add more
     /// entries as users discover new slow modules.
     slow_modules: std::collections::HashSet<u8>,
+    /// K-line only: timestamp of the end of the last received ECU frame, used
+    /// to enforce ISO 14230-2 P3min (55 ms) before the next request.
+    last_kline_rx: Option<Instant>,
 }
 
 /// Default response deadline for KWP requests on the K+DCAN cable.
@@ -67,6 +70,11 @@ const RESPONSE_PENDING_EXTENSION: Duration = Duration::from_millis(5000);
 
 /// Maximum consecutive NRC 0x78 frames before treating the request as timed out.
 const MAX_RESPONSE_PENDING: usize = 12;
+
+/// ISO 14230-2 P3min inter-frame wait (55 ms) between the end of an ECU
+/// response (including StartCommunication 0xC1) and the next tester request
+/// on 10400 baud K-line (e.g. E85/E46 Siemens MS45.0).
+const KLINE_P3_MIN: Duration = Duration::from_millis(55);
 
 /// KWP2000 target addresses that are known to need a longer response deadline
 /// on real E-series cars. Add new entries here as more slow modules are
@@ -146,6 +154,7 @@ impl KdcanTransport {
             dcan,
             kline_ready: Default::default(),
             slow_modules: default_slow_modules(),
+            last_kline_rx: None,
         })
     }
 
@@ -209,7 +218,10 @@ impl KdcanTransport {
         let resp = self.read_frame(deadline)?;
         let payload = Self::payload_from_frame(&resp)?;
         match payload.first() {
-            Some(0xC1) => Ok(()),
+            Some(0xC1) => {
+                self.last_kline_rx = Some(Instant::now());
+                Ok(())
+            }
             _ => Err(TransportError::BadFrame(format!(
                 "fast_init: expected 0xC1, got {payload:?} (raw {resp:?})"
             ))),
@@ -260,11 +272,19 @@ impl KdcanTransport {
     /// leaving the KWP/UDS service payload.
     fn payload_from_frame(resp: &[u8]) -> Result<Vec<u8>> {
         if resp.len() < 4 {
-            return Err(TransportError::BadFrame("short".into()));
+            return Err(TransportError::BadFrame(format!(
+                "short ({} bytes: {:02X?})",
+                resp.len(),
+                resp
+            )));
         }
         let start = if resp[0] == 0x80 && resp.len() >= 5 { 4 } else { 3 };
         if resp.len() <= start {
-            return Err(TransportError::BadFrame("short".into()));
+            return Err(TransportError::BadFrame(format!(
+                "short ({} bytes: {:02X?})",
+                resp.len(),
+                resp
+            )));
         }
         Ok(resp[start..resp.len() - 1].to_vec())
     }
@@ -294,6 +314,9 @@ impl KdcanTransport {
                 Err(ref e) if e.kind() == std::io::ErrorKind::TimedOut => continue,
                 Err(e) => return Err(TransportError::Io(e.to_string())),
             }
+        }
+        if pos == 0 {
+            return Err(TransportError::Timeout);
         }
         Ok(buf[..pos].to_vec())
     }
@@ -325,6 +348,15 @@ impl Transport for KdcanTransport {
 
     fn request(&mut self, target: u8, payload: &[u8]) -> Result<Vec<u8>> {
         self.ensure_session(target)?;
+        if !self.dcan {
+            if let Some(last_rx) = self.last_kline_rx {
+                let elapsed = last_rx.elapsed();
+                if elapsed < KLINE_P3_MIN {
+                    std::thread::sleep(KLINE_P3_MIN - elapsed);
+                }
+            }
+        }
+        let _ = self.port.clear(serialport::ClearBuffer::Input);
         let frame = Self::build_frame(target, payload);
         self.port.write_all(&frame).map_err(|e| TransportError::Io(e.to_string()))?;
         let _ = self.port.flush();
@@ -334,14 +366,41 @@ impl Transport for KdcanTransport {
         // `SLOW_RESPONSE_DEADLINE` at the top of the file.
         let mut deadline = Instant::now() + Self::resolve_deadline(&self.slow_modules, target);
         let mut echo = vec![0u8; frame.len()];
-        self.read_exact_timeout(&mut echo, deadline)?;
+        if let Err(e) = self.read_exact_timeout(&mut echo, deadline) {
+            if !self.dcan {
+                self.kline_ready.remove(&target);
+            }
+            return Err(e);
+        }
         let mut pending_count = 0usize;
         loop {
-            let resp = self.read_frame(deadline)?;
-            let parsed = Self::payload_from_frame(&resp)?;
+            let resp = match self.read_frame(deadline) {
+                Ok(r) => r,
+                Err(e) => {
+                    if !self.dcan {
+                        self.kline_ready.remove(&target);
+                    }
+                    return Err(e);
+                }
+            };
+            if !self.dcan {
+                self.last_kline_rx = Some(Instant::now());
+            }
+            let parsed = match Self::payload_from_frame(&resp) {
+                Ok(p) => p,
+                Err(e) => {
+                    if !self.dcan {
+                        self.kline_ready.remove(&target);
+                    }
+                    return Err(e);
+                }
+            };
             if Self::is_response_pending(&parsed) {
                 pending_count += 1;
                 if pending_count > MAX_RESPONSE_PENDING {
+                    if !self.dcan {
+                        self.kline_ready.remove(&target);
+                    }
                     return Err(TransportError::Timeout);
                 }
                 deadline = Instant::now() + RESPONSE_PENDING_EXTENSION;
