@@ -144,6 +144,34 @@
   /**
    * Format one RamSampleFrame from `poll_ms45_ram_once` for live inspection.
    */
+  function renderE85DirectoryHtml(modules, serviceFunctions) {
+    const mods = Array.isArray(modules) ? modules : [];
+    const svcs = Array.isArray(serviceFunctions) ? serviceFunctions : [];
+    const modRows = mods
+      .map(
+        (m) =>
+          `<tr><td><code>${escapeHtml(hexByte(m.address))}</code></td><td><strong>${escapeHtml(m.name)}</strong></td><td>${escapeHtml(formatBusLabel(m.bus))}</td><td>${escapeHtml(m.description)}</td></tr>`
+      )
+      .join("");
+    const svcRows = svcs
+      .map((sf) => {
+        const targets = (sf.routines || [])
+          .map((r) => `${r.moduleLabel || r.module_label || "ECU"} (${hexByte(r.target)})`)
+          .join(", ");
+        const group = classifyE85ServiceGroup(sf);
+        const status = sf.verified ? "VERIFIED" : "UNVERIFIED";
+        return `<tr><td>${escapeHtml(group)}</td><td><strong>${escapeHtml(sf.label || sf.name || sf.id)}</strong><br><span class="muted">${escapeHtml(sf.description || "")}</span></td><td><code>${escapeHtml(targets)}</code></td><td>${escapeHtml(status)}</td></tr>`;
+      })
+      .join("");
+    return (
+      `<p class="muted">Tip: To run any of these ${svcs.length} E85/M54/5HP19 service functions (with confirmation gates or on the Z4 Simulator), open the <strong>Service Functions</strong> tab in the left sidebar.</p>` +
+      `<h4 style="margin:8px 0 4px">E85 Z4 Modules (${mods.length})</h4>` +
+      `<table class="data-table"><thead><tr><th>Addr</th><th>Module</th><th>Bus</th><th>Description</th></tr></thead><tbody>${modRows}</tbody></table>` +
+      `<h4 style="margin:12px 0 4px">E85 Z4 / M54 / ZF 5HP19 Service Functions (${svcs.length})</h4>` +
+      `<table class="data-table"><thead><tr><th>Group</th><th>Function</th><th>Target</th><th>Status</th></tr></thead><tbody>${svcRows}</tbody></table>`
+    );
+  }
+
   function formatRamSnapshot(frame) {
     if (!frame || !Array.isArray(frame.channels)) {
       return "No RAM sample captured yet.";
@@ -556,7 +584,7 @@
         );
         if (details) {
           details.hidden = false;
-          details.textContent = formatE85Directory(mods, svcs);
+          details.innerHTML = renderE85DirectoryHtml(mods, svcs);
         }
       } catch (err) {
         setBadge(badge, `E85 directory error: ${err.message || err}`, false);
@@ -782,6 +810,7 @@
   return {
     AUTO_5HP19_SAFE_RPM_CEILING,
     formatE85Directory,
+    renderE85DirectoryHtml,
     formatRamSnapshot,
     ramFramesToDatazapCsv,
     checkAutoRevLimitSafety,

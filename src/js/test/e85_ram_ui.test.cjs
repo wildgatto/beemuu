@@ -209,3 +209,14 @@ test("classifyE85ServiceGroup separates M54 Engine, ZF 5HP19, and Chassis functi
   assert.match(e85Ui.classifyE85ServiceGroup({ id: "e85_egs_atf_fill_mode" }), /ZF 5HP19/);
   assert.match(e85Ui.classifyE85ServiceGroup({ id: "e85_kombi_sia_reset" }), /Chassis/);
 });
+
+test("renderE85DirectoryHtml renders structured module and service tables with readable labels", () => {
+  const html = e85Ui.renderE85DirectoryHtml(
+    [{ address: 0x12, name: "DME", bus: "k_line_powertrain", description: "Siemens MS45.0" }],
+    [{ id: "e85_dme_disa_test", label: "E85 DME (M54): DISA Valve Actuator Test", description: "Cycles DISA flap", verified: false, routines: [{ target: 0x12, moduleLabel: "DME" }] }]
+  );
+  assert.match(html, /<table class="data-table">/);
+  assert.match(html, /DISA Valve Actuator Test/);
+  assert.match(html, /Service Functions/);
+  assert.match(html, /0x12/);
+});

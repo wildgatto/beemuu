@@ -2209,15 +2209,44 @@ if (frmExportBtn) {
 
 /* ---------------- service functions ---------------- */
 async function loadServiceFunctions() {
-  const list = await invoke("list_service_functions");
+  const [globalList, e85List] = await Promise.all([
+    invoke("list_service_functions"),
+    invoke("list_e85_service_functions").catch(() => []),
+  ]);
   const el = $("service-list");
   el.innerHTML = "";
+
+  const groups = [
+    { heading: "General BMW Service Functions", items: globalList },
+    {
+      heading: "E85 Z4 — M54 Engine (DME 0x12 & EWS3)",
+      items: e85List.filter((s) => s.id.startsWith("e85_dme_") || s.id.startsWith("e85_ews_")),
+    },
+    {
+      heading: "E85 Z4 — ZF 5HP19 Automatic Transmission (EGS 0x18)",
+      items: e85List.filter((s) => s.id.startsWith("e85_egs_")),
+    },
+    {
+      heading: "E85 Z4 — Chassis & Body (KOMBI, DSC, EPS, GM5, IHKA, CVM)",
+      items: e85List.filter(
+        (s) => !s.id.startsWith("e85_dme_") && !s.id.startsWith("e85_ews_") && !s.id.startsWith("e85_egs_")
+      ),
+    },
+  ];
+
   // v0.4.0: each ServiceFunction carries a list of routines
   // (one per module address). Render one row per (service,
   // routine) pair so a single service that exists on multiple
   // modules shows one button per module. moduleIndex goes to
   // the backend so it can pick the right target + routine.
-  for (const sf of list) {
+  for (const group of groups) {
+    if (!group.items || !group.items.length) continue;
+    const h = document.createElement("h3");
+    h.className = "service-group-heading";
+    h.style.margin = "14px 0 6px";
+    h.textContent = `${group.heading} (${group.items.length})`;
+    el.appendChild(h);
+    for (const sf of group.items) {
     for (let i = 0; i < sf.routines.length; i++) {
       const r = sf.routines[i];
       const item = document.createElement("div");
@@ -2266,6 +2295,7 @@ async function loadServiceFunctions() {
       });
       item.appendChild(btn);
       el.appendChild(item);
+    }
     }
   }
 }

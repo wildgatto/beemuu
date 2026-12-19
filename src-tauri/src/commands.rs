@@ -883,6 +883,7 @@ pub async fn run_service_function(
 ) -> Result<String, String> {
     let sf = service_functions::SERVICE_FUNCTIONS
         .iter()
+        .chain(crate::data::e85::E85_SERVICE_FUNCTIONS.iter())
         .find(|s| s.id == id)
         .ok_or("Unknown service function")?;
     let idx = module_index.unwrap_or(0);
