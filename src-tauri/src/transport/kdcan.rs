@@ -207,9 +207,12 @@ impl KdcanTransport {
         let mut echo = vec![0u8; frame.len()];
         self.read_exact_timeout(&mut echo, deadline)?;
         let resp = self.read_frame(deadline)?;
-        match resp.first() {
+        let payload = Self::payload_from_frame(&resp)?;
+        match payload.first() {
             Some(0xC1) => Ok(()),
-            _ => Err(TransportError::BadFrame(format!("fast_init: expected 0xC1, got {resp:?}"))),
+            _ => Err(TransportError::BadFrame(format!(
+                "fast_init: expected 0xC1, got {payload:?} (raw {resp:?})"
+            ))),
         }
     }
 
@@ -534,6 +537,12 @@ mod tests {
         let cs = resp.iter().fold(0u8, |a, &b| a.wrapping_add(b));
         resp.push(cs);
         assert_eq!(KdcanTransport::payload_from_frame(&resp).unwrap(), vec![0x5A, 0x80]);
+        // Live 2005 E85 MS45.0 StartCommunication (0x81) positive response: 83 F1 12 C1 EF 8F C5
+        let fast_init_resp = [0x83u8, 0xF1, 0x12, 0xC1, 0xEF, 0x8F, 0xC5];
+        assert_eq!(
+            KdcanTransport::payload_from_frame(&fast_init_resp).unwrap(),
+            vec![0xC1, 0xEF, 0x8F]
+        );
         assert!(KdcanTransport::payload_from_frame(&frame[..2]).is_err());
     }
 

@@ -311,11 +311,19 @@ pub fn run_actuator(t: &mut dyn Ds2Transport, addr: u8, cmd: &[u8]) -> Result<Ve
     Ok(payload[1..].to_vec())
 }
 
-/// Probe all 11 E85 Z4 DS2/K-Bus modules: read ident + stored faults.
+/// Probe all 15 E85 Z4 DS2/K-Bus modules: read ident + stored faults.
 pub fn scan_e85_bus(t: &mut dyn Ds2Transport) -> Vec<Ds2ModuleScanEntry> {
     let mut results = Vec::with_capacity(E85_DS2_MODULES.len());
     for m in E85_DS2_MODULES {
-        match read_ident(t, m.address) {
+        let ident_res = match read_ident(t, m.address) {
+            Ok(v) => Ok(v),
+            Err(_) => {
+                // Brief K-Bus settle pause + single retry (catches GM5 0x00 / LWS5 0x57 after bus switch)
+                std::thread::sleep(Duration::from_millis(50));
+                read_ident(t, m.address)
+            }
+        };
+        match ident_res {
             Ok(ident) => {
                 let ident_hex = ident
                     .iter()
