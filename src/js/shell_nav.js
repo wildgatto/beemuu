@@ -42,6 +42,8 @@
       keywords: ["explorer", "probe", "parameter", "local id", "did", "hunt", "discover"] },
     { view: "maps", group: "data", label: "Calibration Maps", hint: "Edit 2D/3D TunerPro .xdf/.bin maps and diff tunes",
       keywords: ["map", "maps", "xdf", "bin", "tune", "tuning", "calibration", "ms45", "ignition", "fuel", "vanos", "diff"] },
+    { view: "pro", group: "data", label: "Pro Tuning", hint: "WinOLS/TunerPro/MHD/xHP pro table editor, hit tracing, gauges, revisions, TCU & A2L",
+      keywords: ["pro", "winols", "tunerpro", "mhd", "xhp", "interpolate", "smooth", "undo", "hit", "trace", "gauge", "a2l", "damos", "tcu", "shift", "revision"] },
     { view: "info", group: "vehicle", label: "Vehicle Info", hint: "VIN, mileage, Garage, cases, backup",
       keywords: ["vin", "mileage", "odometer", "garage", "record", "backup", "restore", "cases"] },
     { view: "snapshots", group: "vehicle", label: "Snapshots", hint: "Open, compare and share saved sessions",

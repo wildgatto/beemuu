@@ -225,6 +225,30 @@
       ],
     },
     {
+      id: "pro_tuning",
+      title: "Pro Tuning Suite (Table Editor, Hit-Tracing, Gauges, Revisions, TCU & A2L)",
+      tags: ["pro", "winols", "tunerpro", "mhd", "xhp", "interpolate", "smooth", "undo", "hit", "trace", "gauge", "a2l", "damos", "tcu", "shift", "revision"],
+      summary: "All 6 Milestone 9 Pro-Tier offline tuning tools in one dedicated left-sidebar tab.",
+      sections: [
+        {
+          heading: "Table Editing, Hit-Tracing & Revisions",
+          bullets: [
+            "Click a start cell and Shift-click an end cell to select a 2D range for 1D/2D interpolation, 3D smoothing, bulk math (+X, *X%, =X), 50-step Undo/Redo, and Excel TSV copy-paste.",
+            "Trace Datazap/CSV logs directly onto the 2D table to highlight hit counts, knock retard (red >= 2.0 deg), and fuel trims (amber >= 8%).",
+            "Save commented tune revisions and export reusable JSON delta scripts across matching OSIDs.",
+          ],
+        },
+        {
+          heading: "Live Gauges, ZF TCU Curves & ASAP2 .a2l",
+          bullets: [
+            "Switch between N/A Z4 M54+5HP19 and Boosted FI gauge dashboards with visual/audible threshold alerts.",
+            "Visualize ZF 5HP19/6HP/8HP shift curves and per-gear torque limits with automatic 325 Nm 5HP19 guardrails.",
+            "Parse standard ASAP2 .a2l / DAMOS CHARACTERISTIC, AXIS_PTS, and COMPU_METHOD blocks offline.",
+          ],
+        },
+      ],
+    },
+    {
       id: "safety",
       title: "Write-Safety Rules & Bench DME Checklist",
       tags: ["safety", "write", "flash", "warning", "bench", "dme", "recovery", "brick"],

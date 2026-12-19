@@ -88,6 +88,7 @@
     <button class="tab" data-view="logging" data-mode="advanced" data-i18n="tab_logging">Logging</button>
     <button class="tab" data-view="explorer" data-mode="developer" data-i18n="tab_explorer">Parameter Explorer</button>
     <button class="tab" data-view="maps" data-mode="advanced">Calibration Maps</button>
+    <button class="tab" data-view="pro" data-mode="basic">Pro Tuning</button>
     <button class="tab" data-view="info" data-mode="basic" data-i18n="tab_info">Vehicle Info</button>
     <button class="tab" data-view="snapshots" data-mode="advanced" data-i18n="tab_snapshots">Snapshots</button>
     <button class="tab" data-view="plugins" data-mode="basic">Plugins</button>
@@ -358,6 +359,104 @@
               <div id="bin-patch-details" class="maps-fingerprint-details" hidden></div>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-pro" class="view" style="height:auto;min-height:100%;">
+      <div class="panel maps-panel">
+        <div class="maps-toolbar">
+          <h2>Pro Tuning Suite (Milestone 9) <button class="btn btn-small" type="button" data-help-topic="pro_tuning" title="Help: Pro Tuning Suite">?</button></h2>
+          <span class="muted">WinOLS / TunerPro RT / MHD / xHP offline-ready toolkit: 2D/3D table editing, log hit-tracing, live gauges, versioned revisions, ZF TCU curves &amp; ASAP2 .a2l parser.</span>
+        </div>
+
+        <div class="maps-vault-card">
+          <h3>1. Pro 2D/3D Table Editor (Multi-Cell Select, Interpolation, Smoothing, 50-Step Undo &amp; Excel TSV)</h3>
+          <div class="maps-preflight-row">
+            <button id="pro-interp-btn" class="btn btn-primary btn-small" type="button">Interpolate Selection</button>
+            <button id="pro-smooth-btn" class="btn btn-small" type="button">3D Smooth Selection</button>
+            <select id="pro-math-op" aria-label="Bulk math operation">
+              <option value="add">Add (+X)</option>
+              <option value="mul_pct">Scale (+X%)</option>
+              <option value="set">Set (=X)</option>
+            </select>
+            <input id="pro-math-val" type="number" step="0.5" value="1.0" style="width:72px" />
+            <button id="pro-math-apply-btn" class="btn btn-small" type="button">Apply Math</button>
+            <button id="pro-undo-btn" class="btn btn-small" type="button" disabled>Undo</button>
+            <button id="pro-redo-btn" class="btn btn-small" type="button" disabled>Redo</button>
+          </div>
+          <p id="pro-table-status" class="muted" role="status" aria-live="polite">Click a start cell, Shift-click an end cell to select a range.</p>
+          <div id="pro-table-grid-host" class="maps-grid-wrap"></div>
+          <div class="maps-preflight-row">
+            <button id="pro-copy-tsv-btn" class="btn btn-small" type="button">Copy Selection (Excel TSV)</button>
+            <button id="pro-paste-tsv-btn" class="btn btn-small" type="button">Paste TSV at Selection</button>
+            <textarea id="pro-tsv-box" rows="2" style="flex:1;font-family:monospace;font-size:12px" placeholder="Excel / CSV tab-separated cells…"></textarea>
+          </div>
+        </div>
+
+        <div class="maps-vault-card">
+          <h3>2. Log-to-Map Hit Tracing &amp; Trim/Knock Overlay</h3>
+          <div class="maps-preflight-row">
+            <button id="pro-trace-demo-btn" class="btn btn-primary btn-small" type="button">Load Z4 WOT Demo Trace</button>
+            <button id="pro-trace-run-btn" class="btn btn-small" type="button">Trace Pasted CSV onto Table Above</button>
+            <button id="pro-trace-clear-btn" class="btn btn-small" type="button">Clear Overlay</button>
+          </div>
+          <textarea id="pro-trace-csv" rows="3" style="width:100%;font-family:monospace;font-size:12px" placeholder="Paste Datazap / BeeEmUu CSV with RPM, Load, STFT/Trim, Knock columns…"></textarea>
+          <div id="pro-trace-summary" class="maps-fingerprint-details" hidden></div>
+        </div>
+
+        <div class="maps-vault-card">
+          <h3>3. Configurable Live Gauge Dashboard &amp; Visual/Audible Alerts</h3>
+          <div class="maps-preflight-row">
+            <label for="pro-gauge-preset">Dashboard Preset</label>
+            <select id="pro-gauge-preset" aria-label="Gauge dashboard preset">
+              <option value="z4_na">2005 Z4 2.5i M54 + ZF 5HP19 (N/A)</option>
+              <option value="boosted_fi">Boosted Supercharger / Turbo (Wideband + Boost)</option>
+            </select>
+            <button id="pro-gauge-sim-btn" class="btn btn-primary btn-small" type="button">Simulate Live Pull</button>
+            <label><input id="pro-gauge-sound" type="checkbox" /> Audible Critical Alert Beep</label>
+          </div>
+          <div id="pro-gauge-alerts" class="maps-fingerprint-details maps-badge-warn" hidden role="alert"></div>
+          <div id="pro-gauge-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-top:8px"></div>
+        </div>
+
+        <div class="maps-vault-card">
+          <h3>4. Versioned Tune Projects, Revision Comments &amp; Reusable Delta Scripts</h3>
+          <div class="maps-preflight-row">
+            <input id="pro-rev-label" type="text" placeholder="v1 — +1.5° Midrange" style="width:180px" />
+            <input id="pro-rev-comment" type="text" placeholder="Revision comment (93 oct, 5HP19 safe)…" style="flex:1" />
+            <button id="pro-rev-commit-btn" class="btn btn-primary btn-small" type="button">Save Revision Snapshot</button>
+            <button id="pro-rev-diff-btn" class="btn btn-small" type="button">Diff Stock → Latest &amp; Export Delta Script</button>
+          </div>
+          <table class="data-table"><thead><tr><th>ID</th><th>Revision</th><th>Comment</th><th>Timestamp</th></tr></thead><tbody id="pro-rev-list"></tbody></table>
+          <div id="pro-rev-output" class="maps-fingerprint-details" hidden></div>
+        </div>
+
+        <div class="maps-vault-card">
+          <h3>5. Transmission (TCU / EGS) Shift-Map &amp; Torque-Limit Visualizer (ZF 5HP19 / 6HP / 8HP)</h3>
+          <div class="maps-preflight-row">
+            <label for="pro-tcu-preset">Transmission</label>
+            <select id="pro-tcu-preset" aria-label="ZF transmission preset">
+              <option value="zf_5hp19">ZF 5HP19 (2005 Z4 2.5i — 325 Nm max)</option>
+              <option value="zf_6hp19">ZF 6HP19 / 6HP21 (450 Nm max)</option>
+              <option value="zf_8hp">ZF 8HP45 / 8HP50 / 8HP70 (650 Nm max)</option>
+            </select>
+            <label for="pro-tcu-bump">Shift RPM Offset</label>
+            <input id="pro-tcu-bump" type="number" step="50" value="0" style="width:80px" />
+            <label for="pro-tcu-tq-pct">Torque Limit Scale (%)</label>
+            <input id="pro-tcu-tq-pct" type="number" step="2" value="0" style="width:70px" />
+          </div>
+          <div id="pro-tcu-details" class="maps-fingerprint-details"></div>
+        </div>
+
+        <div class="maps-vault-card">
+          <h3>6. ASAP2 (.a2l) / DAMOS Map-Pack Importer</h3>
+          <div class="maps-preflight-row">
+            <button id="pro-a2l-demo-btn" class="btn btn-primary btn-small" type="button">Load Sample MS45.0 .a2l</button>
+            <button id="pro-a2l-parse-btn" class="btn btn-small" type="button">Parse .a2l Text</button>
+          </div>
+          <textarea id="pro-a2l-text" rows="4" style="width:100%;font-family:monospace;font-size:12px" placeholder="Paste ASAP2 .a2l / DAMOS snippet (/begin CHARACTERISTIC, AXIS_PTS, COMPU_METHOD)…"></textarea>
+          <div id="pro-a2l-output" class="maps-fingerprint-details" hidden></div>
         </div>
       </div>
     </section>
@@ -1548,6 +1647,8 @@
   <script src="js/e85_ram_ui.js"></script>
   <script src="js/forced_induction_ui.js"></script>
   <script src="js/dme_clone_ui.js"></script>
+  <script src="js/pro_tuning_core.js"></script>
+  <script src="js/pro_tuning_ui.js"></script>
   <script src="js/help_ui.js"></script>
   <script src="js/maps_ui.js"></script>
   <script src="js/log_analyzer.js"></script>
