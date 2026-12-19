@@ -226,7 +226,7 @@
     },
     {
       id: "ista_workshop",
-      title: "ISTA+ Workshop Suite (Topology, Offline Reference, Coding & KL30/KL15)",
+      title: "Workshop Suite (Topology, Offline Reference, Coding, PRG Decoders & KL30/KL15)",
       tags: ["ista", "topology", "tree", "torque", "fluid", "fuse", "pinout", "abl", "trc", "man", "ncs", "coding", "vo", "fa", "kl30", "kl15"],
       summary: "Dealer-style E85 Z4 bus topology tree, offline M54/5HP19 workshop specs, .TRC/.MAN coding studio, and persistent KL30/KL15 voltage bar.",
       sections: [

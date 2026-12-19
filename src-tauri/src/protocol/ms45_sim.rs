@@ -175,6 +175,37 @@ impl Ms45SimTransport {
     }
 
     fn handle_request(&mut self, target: u8, payload: &[u8]) -> TResult<Vec<u8>> {
+        // Also answer E85 KWP2000 chassis modules DSC MK60 (0x29) and EPS (0x30)
+        // so the virtual 2005 Z4 simulator exercises multi-ECU E85 live data & scans.
+        if target == 0x29 {
+            let resp = match payload {
+                [0x3E, ..] => vec![0x7E, 0x00],
+                [0x1A, 0x80] => b"\x5A\x80DSC_MK60 E85 Z4 6769162".to_vec(),
+                [0x18, 0x02, ..] => vec![0x58, 0x00],
+                [0x14, ..] => vec![0x54],
+                [0x21, 0x02] => vec![0x61, 0x02, 0x00, 0x00],
+                [0x21, 0x04] => vec![0x61, 0x04, 0x00],
+                [0x21, 0x05] => vec![0x61, 0x05, 0x00],
+                [0x21, 0x06] => vec![0x61, 0x06, 0x00, 0x05],
+                // 4 wheel speeds (FL, FR, RL, RR — u16 BE each, 0 km/h at idle)
+                [0x21, 0x07] => vec![0x61, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00],
+                [0x22, 0x01, 0xF5] => vec![0x62, 0x01, 0xF5, 0x00, 0x00],
+                [0x22, 0x03, 0x16] => vec![0x62, 0x03, 0x16, 0x02, 0xEE],
+                [0x22, 0x04, 0x3F] => vec![0x62, 0x04, 0x3F, 0x00, 0x00],
+                _ => vec![0x7F, *payload.first().unwrap_or(&0x00), 0x11],
+            };
+            return Ok(resp);
+        }
+        if target == 0x30 {
+            let resp = match payload {
+                [0x3E, ..] => vec![0x7E, 0x00],
+                [0x1A, 0x80] => b"\x5A\x80EPS_85_2 E85 Z4 6774999".to_vec(),
+                [0x18, 0x02, ..] => vec![0x58, 0x00],
+                [0x14, ..] => vec![0x54],
+                _ => vec![0x7F, *payload.first().unwrap_or(&0x00), 0x11],
+            };
+            return Ok(resp);
+        }
         if target != ms45::DME_ADDRESS {
             return Err(TransportError::Timeout);
         }
@@ -225,6 +256,24 @@ impl Ms45SimTransport {
             }
             // Reject UDS VIN so E-series KWP 1A 90 fallback is exercised
             [0x22, 0xF1, 0x90] => vec![0x7F, 0x22, 0x31],
+            // MS45.0 KWP2000 .PRG live-data & readiness responses (ms450ds0.prg)
+            [0x21, 0x05] => vec![0x61, 0x05, 0x00, 0x07, 0x6D, 0x00], // STATUS_READINESS (all 5 supported ready)
+            [0x21, 0x06] => vec![0x61, 0x06, 0x00],                   // STATUS_SYNC_MODE (accepted)
+            [0x21, 0x0A, ..] => vec![0x61, 0x0A, 0x19, 0x82, 0x55, 0x7A], // FS_LESEN_FREEZE_FRAME snapshot
+            [0x21, 0x20 | 0xDA | 0xDF] => vec![0x61, payload[1], 0x03], // System checks complete (valid)
+            [0x21, 0x41..=0x44] => vec![0x61, payload[1], 0x50],      // O2 heaters ~31%
+            [0x21, 0x49] => vec![0x61, 0x49, 0x00],                   // STATUS_EWS_LOCK unlocked
+            [0x21, 0x4C] => vec![0x61, 0x4C, 0x01, 0x18],             // Injection pulse ~2.80 ms
+            [0x21, 0x54] => vec![0x61, 0x54, 68],                     // IAT 28 C
+            [0x21, 0x55] => vec![0x61, 0x55, 132],                    // Coolant 92 C
+            [0x21, 0xA3] => vec![0x61, 0xA3, 139],                    // Battery 13.9 V
+            // Multi-byte MS45.0 DIDs (unpacked via LiveParam.offset)
+            // 22 4003: 6-cylinder roughness (i16 BE x 6)
+            [0x22, 0x40, 0x03] => vec![0x62, 0x40, 0x03, 0x00, 0x05, 0xFF, 0xFC, 0x00, 0x02, 0x00, 0x08, 0xFF, 0xF9, 0x00, 0x03],
+            // 22 4006: Intake & Exhaust VANOS cam adaptation (i16 BE x 2)
+            [0x22, 0x40, 0x06] => vec![0x62, 0x40, 0x06, 0x00, 0x0C, 0xFF, 0xF4],
+            // 22 400A: Bank 1 & Bank 2 mixture adaptation (i16 BE x 2)
+            [0x22, 0x40, 0x0A] => vec![0x62, 0x40, 0x0A, 0x00, 0x14, 0xFF, 0xF0],
             // OBD-II Mode 01 PID 0x42 (battery voltage mV)
             [0x01, 0x42] => {
                 let b = self.voltage_mv.to_be_bytes();

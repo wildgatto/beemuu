@@ -710,7 +710,7 @@ pub async fn read_live_data(
                     // "unknown state" rather than going silently to zero.
                     if matches!(def.decode, live::Decode::U8Enum) {
                         if let Some(label) =
-                            live::decode_enum_string_or_unknown(def.decode, &data, &def.enum_map)
+                            live::decode_enum_string_or_unknown_at(def.decode, &data, def.offset, &def.enum_map)
                         {
                             values.push(live::LiveValue {
                                 id: def.id.clone(),
@@ -724,7 +724,7 @@ pub async fn read_live_data(
                         }
                         continue;
                     }
-                    if let Some(value) = live::decode(def.decode, &data) {
+                    if let Some(value) = live::decode_at(def.decode, &data, def.offset) {
                         values.push(live::LiveValue {
                             id: def.id.clone(),
                             label: def.label.clone(),
@@ -820,6 +820,37 @@ pub async fn read_raw(
     id: u16,
 ) -> Result<Vec<u8>, String> {
     with_transport(&state, |t| probe_read(t, &mode, address, id))
+}
+
+/// Read live MS45.0 OBD Readiness status via KWP2000 `21 05` (STATUS_READINESS)
+/// and return the raw response frame as uppercase space-separated hex bytes.
+#[tauri::command]
+pub async fn read_ms45_readiness(
+    state: tauri::State<'_, AppState>,
+) -> Result<String, String> {
+    with_transport(&state, |t| {
+        let resp = t.request(0x12, &[0x21, 0x05]).map_err(|e| e.to_string())?;
+        Ok(resp.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" "))
+    })
+}
+
+/// Read live MS45.0 environmental freeze-frame snapshot via KWP2000 `21 0A 00 <idx>`
+/// (FS_LESEN_FREEZE_FRAME) and return the payload bytes as uppercase space-separated hex.
+#[tauri::command]
+pub async fn read_ms45_freeze_frame(
+    state: tauri::State<'_, AppState>,
+    index: Option<u8>,
+) -> Result<String, String> {
+    let idx = index.unwrap_or(0);
+    with_transport(&state, |t| {
+        let resp = t.request(0x12, &[0x21, 0x0A, 0x00, idx]).map_err(|e| e.to_string())?;
+        let body = if resp.len() > 2 && resp[0] == 0x61 && resp[1] == 0x0A {
+            &resp[2..]
+        } else {
+            resp.as_slice()
+        };
+        Ok(body.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" "))
+    })
 }
 
 /// Begin (or restart) a stateful byte-diff watch on one identifier. Clears
@@ -1253,6 +1284,7 @@ pub fn add_to_profile(profile_id: String, spec: AddParamSpec) -> Result<(), Stri
         // Parameter Explorer's "Add to profile" doesn't carry an enum
         // map yet; future enhancement can accept one in AddParamSpec.
         enum_map: std::collections::HashMap::new(),
+        offset: 0,
     };
     live::add_param_to_profile(&profile_id, param)
         .ok_or_else(|| format!("Unknown profile '{}'", profile_id))?;

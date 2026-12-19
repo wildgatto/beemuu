@@ -93,7 +93,7 @@
     <button class="tab active" data-view="vehicle" data-mode="basic" data-i18n="tab_vehicle">Vehicle Test</button>
     <button class="tab" data-view="diagnostics" data-mode="advanced" data-i18n="tab_diagnostics">Diagnostics</button>
     <button class="tab" data-view="service" data-mode="advanced" data-i18n="tab_service">Service Functions</button>
-    <button class="tab" data-view="ista" data-mode="basic">ISTA+ Workshop</button>
+    <button class="tab" data-view="ista" data-mode="basic">Workshop</button>
     <button class="tab" data-view="live" data-mode="basic" data-i18n="tab_live">Live Data</button>
     <button class="tab" data-view="logging" data-mode="advanced" data-i18n="tab_logging">Logging</button>
     <button class="tab" data-view="explorer" data-mode="developer" data-i18n="tab_explorer">Parameter Explorer</button>
@@ -475,7 +475,7 @@
       <div class="panel">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
           <div>
-            <h2>ISTA+ Workshop Suite (E85 Z4 / M54B25 / ZF 5HP19) <button class="btn btn-small" type="button" data-help-topic="ista_workshop" title="Help: ISTA+ Workshop Suite">?</button></h2>
+            <h2>Workshop Suite (E85 Z4 / M54B25 / ZF 5HP19) <button class="btn btn-small" type="button" data-help-topic="ista_workshop" title="Help: Workshop Suite">?</button></h2>
             <p class="muted">Interactive ECU bus topology tree, offline BMW torque/fluid/fuse/pinout/ABL reference, and E85 .TRC/.MAN coding studio.</p>
           </div>
         </div>
@@ -559,6 +559,7 @@
               <strong>MS45.0 OBD Readiness Decoder (<code>21 05</code> / Mode 01 PID <code>01</code>)</strong>
               <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
                 <input id="ista-rdy-hex" type="text" value="61 05 00 07 6D 00" style="flex:1;min-width:170px;font-family:monospace;" aria-label="Readiness hex bytes" />
+                <button id="ista-rdy-live" class="btn btn-small" type="button">Read Live (21 05)</button>
                 <button id="ista-rdy-decode" class="btn btn-small btn-primary" type="button">Decode Readiness</button>
               </div>
               <div id="ista-rdy-out" style="margin-top:8px;"></div>
@@ -570,6 +571,7 @@
               <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
                 <input id="ista-ff-dtc" type="text" value="2718" size="8" style="font-family:monospace;" aria-label="MS45 DTC hex" placeholder="DTC (2718)" />
                 <input id="ista-ff-hex" type="text" value="19 82 55 7A" style="flex:1;min-width:140px;font-family:monospace;" aria-label="Freeze-frame 4 bytes" placeholder="4 UW bytes hex" />
+                <button id="ista-ff-live" class="btn btn-small" type="button">Read Live (21 0A)</button>
                 <button id="ista-ff-decode" class="btn btn-small btn-primary" type="button">Decode Freeze</button>
               </div>
               <div id="ista-ff-out" style="margin-top:8px;"></div>

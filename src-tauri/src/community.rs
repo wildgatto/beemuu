@@ -104,6 +104,9 @@ struct ParamToml {
     /// TOML syntax.
     #[serde(default, rename = "enum")]
     enum_: std::collections::HashMap<String, String>,
+    /// Optional byte offset into a multi-value KWP/UDS response payload (default 0).
+    #[serde(default)]
+    offset: usize,
 }
 
 #[derive(Deserialize)]
@@ -267,6 +270,7 @@ fn build_profile(p: ProfileToml) -> Result<live::Profile, String> {
             min: pr.min,
             max: pr.max,
             enum_map,
+            offset: pr.offset,
         });
     }
     Ok(live::Profile { id: p.id, label: p.label, params, theme: p.theme })

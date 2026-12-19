@@ -34,7 +34,7 @@
       keywords: ["job", "analysis", "case", "guided", "test", "plan"] },
     { view: "service", group: "diagnose", label: "Service Functions", hint: "Battery registration, CBS reset, adaptations",
       keywords: ["service", "reset", "cbs", "battery", "registration", "dpf", "adaptation"] },
-    { view: "ista", group: "diagnose", label: "ISTA+ Workshop", hint: "E85 bus topology tree, offline torque/fluid/pinout/ABL reference, .TRC/.MAN coding & VO decoder",
+    { view: "ista", group: "diagnose", label: "Workshop", hint: "E85 bus topology tree, offline torque/fluid/pinout/ABL reference, .TRC/.MAN coding & VO decoder",
       keywords: ["ista", "topology", "tree", "torque", "fluid", "fuse", "pinout", "abl", "trc", "man", "ncs", "coding", "vo", "fa", "kl30", "kl15"] },
     { view: "live", group: "data", label: "Live Data", hint: "Real-time gauges from engine profiles",
       keywords: ["gauge", "gauges", "live", "realtime", "telemetry", "pid", "did", "stream"] },

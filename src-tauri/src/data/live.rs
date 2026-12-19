@@ -86,6 +86,10 @@ pub struct LiveParam {
     /// Empty for all numeric variants; only non-empty when the decode
     /// is [`Decode::U8Enum`].
     pub enum_map: std::collections::HashMap<u8, String>,
+    /// Optional byte offset into a multi-value response block (default 0).
+    /// Enables unpacking individual channels (e.g. 6-cyl roughness in 22 4003,
+    /// intake/exhaust VANOS in 22 4006, 4-wheel speeds in DSC 21 07).
+    pub offset: usize,
 }
 
 impl LiveParam {
@@ -113,6 +117,7 @@ impl LiveParam {
             // TOML files can populate this. Empty map keeps
             // decode_enum_string as a no-op for built-ins.
             enum_map: std::collections::HashMap::new(),
+            offset: 0,
         }
     }
 }
@@ -214,6 +219,23 @@ pub fn profile_list() -> Vec<(String, String, std::collections::HashMap<String, 
 /// Clone one profile's parameters by id.
 pub fn profile_params(id: &str) -> Option<Vec<LiveParam>> {
     store().read().unwrap().iter().find(|p| p.id == id).map(|p| p.params.clone())
+}
+
+/// Decode a numeric value starting at byte `offset` inside `data`.
+pub fn decode_at(decode_kind: Decode, data: &[u8], offset: usize) -> Option<f64> {
+    let slice = data.get(offset..)?;
+    decode(decode_kind, slice)
+}
+
+/// Resolve a [`Decode::U8Enum`] starting at byte `offset` inside `data`.
+pub fn decode_enum_string_or_unknown_at(
+    decode_kind: Decode,
+    data: &[u8],
+    offset: usize,
+    enum_map: &std::collections::HashMap<u8, String>,
+) -> Option<String> {
+    let slice = data.get(offset..)?;
+    decode_enum_string_or_unknown(decode_kind, slice, enum_map)
 }
 
 pub fn decode(decode: Decode, data: &[u8]) -> Option<f64> {
@@ -447,6 +469,9 @@ pub fn profile_to_toml(id: &str) -> Option<String> {
         out.push_str(&format!("target = {}\n", param.target));
         out.push_str(&format!("query = {:?}\n", query_to_str(param.query)));
         out.push_str(&format!("decode = {:?}\n", decode_to_str(param.decode)));
+        if param.offset > 0 {
+            out.push_str(&format!("offset = {}\n", param.offset));
+        }
         out.push_str(&format!("min = {}\n", param.min));
         out.push_str(&format!("max = {}\n\n", param.max));
     }

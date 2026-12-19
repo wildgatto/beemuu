@@ -99,7 +99,7 @@ test("5. ISTA+ Workshop tab, top-bar KL30/KL15 pill, shell_nav entry, and CSP sa
   const info = shellNav.viewInfo("ista");
   assert.ok(info);
   assert.equal(info.group, "diagnose");
-  assert.equal(info.label, "ISTA+ Workshop");
+  assert.equal(info.label, "Workshop");
 
   const html = fs.readFileSync(path.join(__dirname, "../../index.html"), "utf8");
   assert.match(html, /id="ista-kl-pill"/);

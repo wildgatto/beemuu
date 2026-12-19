@@ -117,6 +117,8 @@ pub fn run() {
             commands::read_live_data,
             commands::probe_range,
             commands::read_raw,
+            commands::read_ms45_readiness,
+            commands::read_ms45_freeze_frame,
             commands::watch_start,
             commands::watch_tick,
             commands::watch_stop,

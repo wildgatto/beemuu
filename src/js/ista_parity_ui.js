@@ -408,11 +408,13 @@
     if (!prg) return;
 
     const rdyInput = $("ista-rdy-hex");
+    const rdyLiveBtn = $("ista-rdy-live");
     const rdyBtn = $("ista-rdy-decode");
     const rdyOut = $("ista-rdy-out");
 
     const ffDtcInput = $("ista-ff-dtc");
     const ffHexInput = $("ista-ff-hex");
+    const ffLiveBtn = $("ista-ff-live");
     const ffBtn = $("ista-ff-decode");
     const ffOut = $("ista-ff-out");
 
@@ -502,6 +504,34 @@
       `;
     }
 
+    if (rdyLiveBtn) {
+      rdyLiveBtn.addEventListener("click", () => {
+        invokeTauri("read_ms45_readiness", {})
+          .then((hex) => {
+            if (rdyInput && hex) rdyInput.value = String(hex);
+            renderReadiness();
+          })
+          .catch((err) => {
+            if (rdyOut) {
+              rdyOut.innerHTML = `<p class="muted">Live read unavailable (${core.escapeHtml(String(err && err.message ? err.message : err))}) — connect K+DCAN or Z4 Simulator, or paste hex bytes manually.</p>`;
+            }
+          });
+      });
+    }
+    if (ffLiveBtn) {
+      ffLiveBtn.addEventListener("click", () => {
+        invokeTauri("read_ms45_freeze_frame", { index: 0 })
+          .then((hex) => {
+            if (ffHexInput && hex) ffHexInput.value = String(hex);
+            renderFreezeFrame();
+          })
+          .catch((err) => {
+            if (ffOut) {
+              ffOut.innerHTML = `<p class="muted">Live read unavailable (${core.escapeHtml(String(err && err.message ? err.message : err))}) — connect K+DCAN or Z4 Simulator, or paste hex bytes manually.</p>`;
+            }
+          });
+      });
+    }
     if (rdyBtn) rdyBtn.addEventListener("click", renderReadiness);
     if (ffBtn) ffBtn.addEventListener("click", renderFreezeFrame);
     if (dtcModSel) dtcModSel.addEventListener("change", renderDtcSearch);

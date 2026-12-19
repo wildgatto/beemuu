@@ -148,4 +148,7 @@ test("Community TOML packs, simulator freeze file, and index.html wiring are int
   assert.ok(html.includes('id="ista-rdy-hex"'));
   assert.ok(html.includes('id="ista-ff-dtc"'));
   assert.ok(html.includes('id="ista-dtc-mod"'));
+  assert.ok(html.includes('id="ista-rdy-live"'));
+  assert.ok(html.includes('id="ista-ff-live"'));
+  assert.ok(html.includes('>Workshop</button>'));
 });

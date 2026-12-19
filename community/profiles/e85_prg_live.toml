@@ -243,32 +243,112 @@ label = "E85 Z4 M54 — MS45.0 KWP2000 Factory (0x21/0x22 + OBD-II) [PRG]"
   max = 7.0
 
   [[profile.param]]
-  id = "ms45_did_roughness"
-  label = "Cylinder Roughness Block (STATUS_MOTORLAUFUNRUHE 22 4003)"
+  id = "ms45_rough_cyl1"
+  label = "Roughness Cyl 1 (22 4003 @0)"
   unit = "raw"
   target = 0x12
   query = "did:4003"
   decode = "s16"
+  offset = 0
   min = -500.0
   max = 500.0
 
   [[profile.param]]
-  id = "ms45_did_vanos_adapt"
-  label = "VANOS Cam Adaptation Block (STATUS_NOCKENWELLE_ADAPTION 22 4006)"
+  id = "ms45_rough_cyl2"
+  label = "Roughness Cyl 2 (22 4003 @2)"
+  unit = "raw"
+  target = 0x12
+  query = "did:4003"
+  decode = "s16"
+  offset = 2
+  min = -500.0
+  max = 500.0
+
+  [[profile.param]]
+  id = "ms45_rough_cyl3"
+  label = "Roughness Cyl 3 (22 4003 @4)"
+  unit = "raw"
+  target = 0x12
+  query = "did:4003"
+  decode = "s16"
+  offset = 4
+  min = -500.0
+  max = 500.0
+
+  [[profile.param]]
+  id = "ms45_rough_cyl4"
+  label = "Roughness Cyl 4 (22 4003 @6)"
+  unit = "raw"
+  target = 0x12
+  query = "did:4003"
+  decode = "s16"
+  offset = 6
+  min = -500.0
+  max = 500.0
+
+  [[profile.param]]
+  id = "ms45_rough_cyl5"
+  label = "Roughness Cyl 5 (22 4003 @8)"
+  unit = "raw"
+  target = 0x12
+  query = "did:4003"
+  decode = "s16"
+  offset = 8
+  min = -500.0
+  max = 500.0
+
+  [[profile.param]]
+  id = "ms45_rough_cyl6"
+  label = "Roughness Cyl 6 (22 4003 @10)"
+  unit = "raw"
+  target = 0x12
+  query = "did:4003"
+  decode = "s16"
+  offset = 10
+  min = -500.0
+  max = 500.0
+
+  [[profile.param]]
+  id = "ms45_vanos_in_adapt"
+  label = "VANOS Intake Cam Adaptation (22 4006 @0)"
   unit = "raw"
   target = 0x12
   query = "did:4006"
   decode = "s16"
+  offset = 0
   min = -500.0
   max = 500.0
 
   [[profile.param]]
-  id = "ms45_did_mix_adapt"
-  label = "Mixture Adaptation Block (STATUS_ADAPTION_GEMISCH 22 400A)"
+  id = "ms45_vanos_ex_adapt"
+  label = "VANOS Exhaust Cam Adaptation (22 4006 @2)"
+  unit = "raw"
+  target = 0x12
+  query = "did:4006"
+  decode = "s16"
+  offset = 2
+  min = -500.0
+  max = 500.0
+
+  [[profile.param]]
+  id = "ms45_mix_adapt_b1"
+  label = "Mixture Adaptation Bank 1 (22 400A @0)"
   unit = "raw"
   target = 0x12
   query = "did:400A"
   decode = "s16"
+  offset = 0
+  min = -500.0
+  max = 500.0
+
+  [[profile.param]]
+  id = "ms45_mix_adapt_b2"
+  label = "Mixture Adaptation Bank 2 (22 400A @2)"
+  unit = "raw"
+  target = 0x12
+  query = "did:400A"
+  decode = "s16"
+  offset = 2
   min = -500.0
   max = 500.0
 
@@ -297,12 +377,46 @@ label = "E85 Z4 Chassis — DSC MK60 (0x29 KWP2000 0x21/0x22) [PRG]"
   max = 7000.0
 
   [[profile.param]]
-  id = "dsc_wheel_speed_block"
-  label = "Wheel Speed Block FL/FR/RL/RR (STATUS_RADGESCHWINDIGKEIT 21 07)"
+  id = "dsc_wheel_fl"
+  label = "Wheel Speed FL (21 07 @0)"
   unit = "raw"
   target = 0x29
   query = "local:07"
   decode = "u16"
+  offset = 0
+  min = 0.0
+  max = 65535.0
+
+  [[profile.param]]
+  id = "dsc_wheel_fr"
+  label = "Wheel Speed FR (21 07 @2)"
+  unit = "raw"
+  target = 0x29
+  query = "local:07"
+  decode = "u16"
+  offset = 2
+  min = 0.0
+  max = 65535.0
+
+  [[profile.param]]
+  id = "dsc_wheel_rl"
+  label = "Wheel Speed RL (21 07 @4)"
+  unit = "raw"
+  target = 0x29
+  query = "local:07"
+  decode = "u16"
+  offset = 4
+  min = 0.0
+  max = 65535.0
+
+  [[profile.param]]
+  id = "dsc_wheel_rr"
+  label = "Wheel Speed RR (21 07 @6)"
+  unit = "raw"
+  target = 0x29
+  query = "local:07"
+  decode = "u16"
+  offset = 6
   min = 0.0
   max = 65535.0
 
