@@ -660,6 +660,33 @@
           <p id="ista-ifh-summary" class="muted" style="margin:4px 0 8px;"></p>
           <div id="ista-ifh-out" style="max-height:260px;overflow-y:auto;"></div>
         </div>
+
+        <!-- Card 7: Factory BMW ISTA+ E85 Reference Library (Locations, Pinouts & Guides) -->
+        <div class="card" style="padding:14px;border:1px solid var(--border,#334155);border-radius:8px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">7. Factory BMW ISTA+ E85 Reference Library (285 Locations &amp; 112 Technical Guides)</h3>
+              <span class="muted">Offline BMW E85/M54/MS45/5HP19 connector pinouts, bus architecture, SBT technical enclosures, repair guides, and <code>GR_EO_E85_*</code> installation location maps.</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <button id="ista-ref-tab-doc" class="btn btn-small btn-primary" type="button">Guides &amp; Pinouts (112)</button>
+              <button id="ista-ref-tab-loc" class="btn btn-small" type="button">Component Locations (285)</button>
+              <label class="btn btn-small">Open Local BMW SVG <input id="ista-ref-svg-file" type="file" accept=".svg,image/svg+xml" hidden /></label>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px;">
+            <input id="ista-ref-search" type="search" placeholder="Search connector (X60001, A6000), fluid (LT 71 141), DSC, VANOS, bus..." style="flex:1;min-width:220px;" />
+            <select id="ista-ref-filter" aria-label="Filter by BMW group or category"></select>
+            <label style="display:flex;align-items:center;gap:5px;font-size:0.9em;">
+              <input id="ista-ref-m54-only" type="checkbox" checked />
+              2005 Z4 2.5i (M54/MS45) Focus
+            </label>
+          </div>
+          <p id="ista-ref-summary" class="muted" style="margin:4px 0 8px;"></p>
+          <div id="ista-ref-list" style="max-height:240px;overflow-y:auto;margin-bottom:10px;"></div>
+          <div id="ista-ref-detail" style="margin-top:8px;"></div>
+          <div id="ista-ref-svg-preview"></div>
+        </div>
       </div>
     </section>
 
@@ -1854,6 +1881,7 @@
   <script src="js/ista_parity_core.js"></script>
   <script src="js/e85_prg_decoders.js"></script>
   <script src="js/e85_workshop_tools.js"></script>
+  <script src="js/e85_ista_reference.js"></script>
   <script src="js/ista_parity_ui.js"></script>
   <script src="js/help_ui.js"></script>
   <script src="js/maps_ui.js"></script>
