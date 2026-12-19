@@ -73,6 +73,7 @@ Items tagged **`[offline-ready]`** can be implemented and unit-tested without co
 ### Milestone 9: Pro-Tier Parity Backlog (vs. MHD, bootmod3, WinOLS, TunerPro RT, xHP & ISTA)
 Competitive gaps identified against top-tier commercial/pro BMW suites:
 
+- [x] **MS45.0 3-Chip DME Clone Vault, Compatibility Gate & EWS3 Rolling-Code Sync (Offline + Simulator)** `[offline-ready]` — Verifies 448 KB MPC555 + 1 MB Am29BL802C + 1 KB EEPROM SHA-256 bundles, blocks MS45.0 vs. MS45.1 hardware/byte-swap mismatches, embeds the X60001 bench pinout & swap checklist, and provides a safety-gated KWP2000 `0x31` EWS3–DME rolling-code alignment flow (live-car routine ID verification tracked under Hardware-Gated Validation).
 - [ ] **Pro 2D/3D Table Editing Tools (WinOLS / TunerPro RT)** `[offline-ready]` — Multi-cell drag selection, 1D/2D bilinear interpolation, 3D surface smoothing, bulk math (`+X`, `*X%`, `=X`), 50-step Undo/Redo stack, and Excel/CSV table clipboard copy-paste.
 - [ ] **Log-to-Map Hit Tracing & Trim/Knock Overlay (TunerPro RT / WinOLS)** `[offline-ready]` — Replay imported CSV/Datazap logs (or live RAM streams) onto 2D Calibration Maps to highlight visited RPM×Load cells with hit count, average STFT/LTFT/AFR error, and knock-retard markers.
 - [ ] **ASAP2 `.a2l` / DAMOS Map-Pack Importer (WinOLS)** `[offline-ready]` — Parse standard `.a2l` (`CHARACTERISTIC`, `AXIS_PTS`, `COMPU_METHOD`) definition files natively alongside TunerPro `.xdf` and RomRaider `.xml`.

@@ -268,6 +268,71 @@ pub async fn inspect_ms45_bin_file(bin_path: String) -> Result<protocol::ms45_bi
     Ok(protocol::ms45_bin::inspect_ms45_binary(&bytes))
 }
 
+/// Inspect and manifest an MS45.0 3-chip BDM clone bundle (448 KB MPC555 micro,
+/// 1024 KB Am29BL802C external flash, 1 KB serial EEPROM) with SHA-256 hashes.
+#[tauri::command]
+pub async fn verify_ms45_clone_bundle(
+    label: String,
+    vin_hint: Option<String>,
+    ext_flash_path: String,
+    mpc_path: Option<String>,
+    eeprom_path: Option<String>,
+    save_manifest_path: Option<String>,
+) -> Result<protocol::dme_clone::CloneBundleManifest, String> {
+    protocol::dme_clone::verify_clone_bundle_files(
+        &label,
+        vin_hint,
+        &ext_flash_path,
+        mpc_path.as_deref(),
+        eeprom_path.as_deref(),
+        save_manifest_path.as_deref(),
+    )
+}
+
+/// Pre-clone compatibility gate comparing an OEM STOCK MS45 dump against a
+/// DONOR DME dump (blocks MS45.0 vs MS45.1 hardware mismatches and byte-swap
+/// conflicts, reports differing 64 KB blocks).
+#[tauri::command]
+pub async fn compare_ms45_clone_pair(
+    oem_ext_flash_path: String,
+    donor_ext_flash_path: String,
+    oem_mpc_path: Option<String>,
+    donor_mpc_path: Option<String>,
+    oem_eeprom_path: Option<String>,
+    donor_eeprom_path: Option<String>,
+) -> Result<protocol::dme_clone::CloneCompatibilityReport, String> {
+    protocol::dme_clone::compare_oem_vs_donor_files(
+        &oem_ext_flash_path,
+        &donor_ext_flash_path,
+        oem_mpc_path.as_deref(),
+        donor_mpc_path.as_deref(),
+        oem_eeprom_path.as_deref(),
+        donor_eeprom_path.as_deref(),
+    )
+}
+
+/// Safety-gated KWP2000 EWS3–DME rolling-code alignment (`RoutineControl 0x31`).
+/// Enforces battery voltage >= 12.0 V, RPM == 0, and explicit confirmation phrase
+/// when `dry_run == false`.
+#[tauri::command]
+pub async fn run_ews3_rolling_code_sync(
+    state: tauri::State<'_, AppState>,
+    target_addr: Option<u8>,
+    routine_id: Option<u16>,
+    confirmation_phrase: Option<String>,
+    dry_run: Option<bool>,
+) -> Result<protocol::dme_clone::EwsSyncReport, String> {
+    let target = target_addr.unwrap_or(0x12);
+    let routine = routine_id.unwrap_or(protocol::dme_clone::EWS3_DEFAULT_ROUTINE_ID);
+    let phrase = confirmation_phrase.unwrap_or_default();
+    let is_dry = dry_run.unwrap_or(true);
+    with_transport(&state, |t| {
+        Ok(protocol::dme_clone::align_ews3_dme_rolling_code(
+            t, target, routine, &phrase, is_dry,
+        ))
+    })
+}
+
 /// Inspect a BMW SP-Daten `.0PA` (program) or `.0DA` (calibration) file
 /// without writing any output.
 #[tauri::command]

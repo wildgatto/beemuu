@@ -200,6 +200,30 @@
       ],
     },
     {
+      id: "dme_clone",
+      title: "DME Clone Vault, Bench Pinout & EWS3 Rolling-Code Sync",
+      tags: ["clone", "dme", "ms45", "bdm", "mpc555", "eeprom", "ews", "ews3", "isn", "rolling", "sync", "bench", "pinout"],
+      summary: "Safely clone your 2005 Z4 MS45.0 onto a spare donor DME (keeping EWS3 intact) and re-sync rolling codes when swapping DMEs.",
+      sections: [
+        {
+          heading: "MS45.0 3-Chip BDM Clone Vault & Compatibility Gate",
+          bullets: [
+            "Source a matching Siemens MS45.0 (5WK930xx, E85 Z4 / E83 X3 M54) — never mix MS45.0 (narrowband) with MS45.1 (wideband).",
+            "Physical 3-chip BDM read/write (448 KB MPC555 internal flash + 1 MB Am29BL802C external flash + 1 KB serial EEPROM) requires a BDM probe (KTAG/BDM100 + Siemens BDM141 adapter) or a one-time mail-in clone; standard OBD K+DCAN cables cannot read the internal MPC555 BDM port.",
+            "Use Verify 3-Chip Clone Bundle and Compare OEM vs. Donor to verify SHA-256 hashes, OSID, byte-swap state, and hardware compatibility before writing.",
+          ],
+        },
+        {
+          heading: "Bench Pinout & EWS3 Rolling-Code Alignment",
+          bullets: [
+            "Bench smoke-test the cloned spare on connector X60001 (+12 V pins 1, 7, 8; GND pins 5, 6; K-Line pin 3) with Identify DME before installing in the car.",
+            "When swapping between OEM STOCK and TEST CLONE DMEs after driving, run EWS3 Rolling-Code Sync (Key ON, 0 RPM, ≥ 12.0 V, confirmation phrase), turn key OFF for 10 seconds, then start.",
+            "Run EWS3 Dry-Run Pre-Check first and verify the exact MS45.0 routine ID on your bench DME before live car execution.",
+          ],
+        },
+      ],
+    },
+    {
       id: "safety",
       title: "Write-Safety Rules & Bench DME Checklist",
       tags: ["safety", "write", "flash", "warning", "bench", "dme", "recovery", "brick"],

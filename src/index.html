@@ -281,6 +281,51 @@
               </div>
               <div id="fi-details" class="maps-fingerprint-details" hidden></div>
             </div>
+
+            <div class="maps-vault-card">
+              <h3>DME Clone Vault, Compatibility Gate &amp; EWS3 Rolling-Code Sync <button class="btn btn-small" type="button" data-help-topic="dme_clone" title="Help: MS45.0 3-Chip Cloning, Bench Pinout &amp; EWS3 Sync">?</button></h3>
+              <div class="maps-preflight-row">
+                <label for="dme-clone-label">Bundle Label</label>
+                <input id="dme-clone-label" type="text" value="OEM STOCK" style="width:130px" />
+                <label for="dme-clone-vin">VIN Hint</label>
+                <input id="dme-clone-vin" type="text" placeholder="4USBT33525L…" style="width:175px" />
+              </div>
+              <div class="maps-preflight-row">
+                <label for="dme-clone-oem-ext">OEM 1 MB Flash</label>
+                <input id="dme-clone-oem-ext" type="text" placeholder="~/beeemuu-exports/clone-vault/oem_am29bl802c_1024k.bin" />
+                <label for="dme-clone-donor-ext">Donor 1 MB Flash</label>
+                <input id="dme-clone-donor-ext" type="text" placeholder="~/beeemuu-exports/clone-vault/donor_am29bl802c_1024k.bin" />
+              </div>
+              <div class="maps-preflight-row">
+                <label for="dme-clone-oem-mpc">OEM 448 KB MPC555 (opt)</label>
+                <input id="dme-clone-oem-mpc" type="text" placeholder="~/beeemuu-exports/clone-vault/oem_mpc555_448k.bin" />
+                <label for="dme-clone-oem-eep">OEM 1 KB EEPROM (opt)</label>
+                <input id="dme-clone-oem-eep" type="text" placeholder="~/beeemuu-exports/clone-vault/oem_eeprom_1k.bin" />
+              </div>
+              <div class="maps-preflight-row">
+                <button id="dme-clone-verify-btn" class="btn btn-primary btn-small" type="button">Verify 3-Chip Clone Bundle</button>
+                <button id="dme-clone-compare-btn" class="btn btn-small" type="button">Compare OEM vs. Donor</button>
+                <button id="dme-clone-demo-btn" class="btn btn-small" type="button">Load Z4 Clone Demo</button>
+                <span id="dme-clone-badge" class="muted" role="status" aria-live="polite">Verifies 448 KB MPC555 + 1 MB Am29BL802C + 1 KB EEPROM SHA-256 &amp; blocks MS45.0/MS45.1 hardware mismatches.</span>
+              </div>
+              <div id="dme-clone-details" class="maps-fingerprint-details" hidden></div>
+
+              <div class="maps-preflight-row">
+                <label for="ews3-routine-id">EWS3 Sync Routine (Hex)</label>
+                <input id="ews3-routine-id" type="text" value="0x0300" style="width:90px" />
+                <label for="ews3-confirm-phrase">Confirm Phrase</label>
+                <input id="ews3-confirm-phrase" type="text" placeholder="SYNC EWS3 ROLLING CODE" style="width:210px" />
+                <button id="ews3-sync-dry-btn" class="btn btn-small" type="button">EWS3 Dry-Run Pre-Check</button>
+                <button id="ews3-sync-run-btn" class="btn btn-small" type="button">Run EWS3 Rolling-Code Sync</button>
+              </div>
+              <span id="ews3-sync-badge" class="muted" role="status" aria-live="polite">Use after swapping between OEM STOCK and TEST CLONE DMEs (requires ≥ 12.0 V, 0 RPM, confirmation phrase; bench-verify routine ID before live car use).</span>
+              <div id="ews3-sync-details" class="maps-fingerprint-details" hidden></div>
+
+              <details class="maps-fingerprint-details">
+                <summary><strong>MS45.0 X60001 Bench Harness Pinout &amp; Spare DME Swap Checklist</strong></summary>
+                <div id="dme-clone-pinout-details"></div>
+              </details>
+            </div>
           </div>
         </div>
       </div>
@@ -1471,6 +1516,7 @@
   <script src="js/romraider_parser.js"></script>
   <script src="js/e85_ram_ui.js"></script>
   <script src="js/forced_induction_ui.js"></script>
+  <script src="js/dme_clone_ui.js"></script>
   <script src="js/help_ui.js"></script>
   <script src="js/maps_ui.js"></script>
   <script src="js/log_analyzer.js"></script>
