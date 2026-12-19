@@ -182,6 +182,81 @@ const E85_RT_GM5_WINDOWS: &[ModuleRoutine] = &[ModuleRoutine {
     routine: 0x0701,
     module_label: "GM5",
 }];
+const E85_RT_DME_RESET_ALL: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x12,
+    routine: 0x0203,
+    module_label: "DME",
+}];
+const E85_RT_DME_DISA: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x12,
+    routine: 0x0204,
+    module_label: "DME",
+}];
+const E85_RT_DME_FAN_PWM: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x12,
+    routine: 0x0205,
+    module_label: "DME",
+}];
+const E85_RT_DME_ICV: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x12,
+    routine: 0x0206,
+    module_label: "DME",
+}];
+const E85_RT_DME_TSTAT: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x12,
+    routine: 0x0207,
+    module_label: "DME",
+}];
+const E85_RT_DME_FUEL_SAP: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x12,
+    routine: 0x0208,
+    module_label: "DME",
+}];
+const E85_RT_DME_CYL_CUTOUT: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x12,
+    routine: 0x0209,
+    module_label: "DME",
+}];
+const E85_RT_EGS_ATF_FILL: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x18,
+    routine: 0x0302,
+    module_label: "EGS",
+}];
+const E85_RT_EGS_SOLENOIDS: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x18,
+    routine: 0x0303,
+    module_label: "EGS",
+}];
+const E85_RT_KOMBI_SIA: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x80,
+    routine: 0x0801,
+    module_label: "KOMBI",
+}];
+const E85_RT_KOMBI_SWEEP: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x80,
+    routine: 0x0802,
+    module_label: "KOMBI",
+}];
+const E85_RT_DSC_RPA: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x29,
+    routine: 0x0502,
+    module_label: "DSC",
+}];
+const E85_RT_GM5_LOCKS: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x00,
+    routine: 0x0702,
+    module_label: "GM5",
+}];
+const E85_RT_IHKA_FLAPS: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x5B,
+    routine: 0x0901,
+    module_label: "IHKA",
+}];
+const E85_RT_CVM_SWITCHES: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x9C,
+    routine: 0x0602,
+    module_label: "CVM",
+}];
 
 /// E85 Z4 service-function scaffolding (all `[UNVERIFIED]` until live-tested).
 pub const E85_SERVICE_FUNCTIONS: &[ServiceFunction] = &[
@@ -249,6 +324,129 @@ pub const E85_SERVICE_FUNCTIONS: &[ServiceFunction] = &[
         risk: "low",
         verified: false,
     },
+    // --- M54 Engine / MS45.0 DME (0x12) Service & Actuator Functions ---
+    ServiceFunction {
+        id: "e85_dme_reset_all_adapt",
+        label: "E85 DME (M54): Reset All Engine Adaptations",
+        description: "Clears learned lambda/fuel trims, idle, knock, and load adaptations after vacuum-leak repairs, MAF/O2 sensor replacement, or flashing.",
+        routines: E85_RT_DME_RESET_ALL,
+        risk: "low",
+        verified: false,
+    },
+    ServiceFunction {
+        id: "e85_dme_disa_test",
+        label: "E85 DME (M54): DISA Valve Actuator Test",
+        description: "Toggles the M54 intake manifold DISA runner flap OPEN/CLOSED on demand to verify solenoid operation and catch a worn flap pin.",
+        routines: E85_RT_DME_DISA,
+        risk: "low",
+        verified: false,
+    },
+    ServiceFunction {
+        id: "e85_dme_fan_pwm_test",
+        label: "E85 DME (M54): Electric Cooling Fan PWM Sweep",
+        description: "Commands radiator fan PWM duty cycle (25% / 50% / 90%) to test the fan control module without waiting for coolant overheat.",
+        routines: E85_RT_DME_FAN_PWM,
+        risk: "low",
+        verified: false,
+    },
+    ServiceFunction {
+        id: "e85_dme_icv_sweep",
+        label: "E85 DME (M54): Idle Control Valve (ICV) Sweep Test",
+        description: "Cycles the M54 idle air control valve across its travel to diagnose sticking or carbon buildup causing unstable idle.",
+        routines: E85_RT_DME_ICV,
+        risk: "low",
+        verified: false,
+    },
+    ServiceFunction {
+        id: "e85_dme_tstat_heater_test",
+        label: "E85 DME (M54): Map-Controlled Thermostat Heater Test",
+        description: "Energizes the M54 map-controlled thermostat heating element to check for open-circuit or stuck-thermostat faults.",
+        routines: E85_RT_DME_TSTAT,
+        risk: "low",
+        verified: false,
+    },
+    ServiceFunction {
+        id: "e85_dme_fuel_pump_prime",
+        label: "E85 DME (M54): Fuel Pump Prime & SAP/EVAP Activation",
+        description: "Primes the fuel rail after injector or filter work and exercises the secondary air pump (SAP) or EVAP tank-venting valve.",
+        routines: E85_RT_DME_FUEL_SAP,
+        risk: "low",
+        verified: false,
+    },
+    ServiceFunction {
+        id: "e85_dme_cyl_cutout",
+        label: "E85 DME (M54): Cylinder Cut-Out (Power Balance) Test",
+        description: "Momentarily disables one fuel injector at a time at warm idle to isolate a weak cylinder or misfire. Keep test brief to protect catalysts.",
+        routines: E85_RT_DME_CYL_CUTOUT,
+        risk: "high",
+        verified: false,
+    },
+    // --- ZF 5HP19 Automatic Transmission (EGS 0x18) ---
+    ServiceFunction {
+        id: "e85_egs_atf_fill_mode",
+        label: "E85 EGS (ZF 5HP19): ATF Fill-Level Temperature Monitor",
+        description: "Guided read-only check tracking the exact 30 C - 50 C ZF 5HP19 fluid-level check window with engine idling in Park during pan/filter service.",
+        routines: E85_RT_EGS_ATF_FILL,
+        risk: "low",
+        verified: false,
+    },
+    ServiceFunction {
+        id: "e85_egs_solenoid_test",
+        label: "E85 EGS (ZF 5HP19): Shift & Pressure Solenoid Click Test",
+        description: "Key ON, Engine OFF electrical activation of ZF 5HP19 shift and pressure-regulator solenoids to verify harness and coil continuity.",
+        routines: E85_RT_EGS_SOLENOIDS,
+        risk: "low",
+        verified: false,
+    },
+    // --- E85 Z4 Chassis & Body (KOMBI, DSC, GM5, IHKA, CVM) ---
+    ServiceFunction {
+        id: "e85_kombi_sia_reset",
+        label: "E85 KOMBI: SIA Oil Service & Inspection I/II Reset",
+        description: "Resets the classic E85 Z4 Service Interval Indicator (Oil Service / Inspection I / Inspection II) in KOMBI (0x80).",
+        routines: E85_RT_KOMBI_SIA,
+        risk: "low",
+        verified: false,
+    },
+    ServiceFunction {
+        id: "e85_kombi_gauge_sweep",
+        label: "E85 KOMBI: Instrument Cluster Gauge Sweep & Lamp Test",
+        description: "Sweeps speedometer, tachometer, fuel, and coolant needles and illuminates all warning LEDs and LCD segments.",
+        routines: E85_RT_KOMBI_SWEEP,
+        risk: "low",
+        verified: false,
+    },
+    ServiceFunction {
+        id: "e85_dsc_rpa_reset",
+        label: "E85 DSC: Flat Tire Monitor (RPA / FTM) Reset",
+        description: "Resets wheel-speed rolling-circumference tire pressure monitoring after tire rotation, replacement, or pressure adjustment.",
+        routines: E85_RT_DSC_RPA,
+        risk: "low",
+        verified: false,
+    },
+    ServiceFunction {
+        id: "e85_gm5_locks_test",
+        label: "E85 GM5: Central Locking & Trunk Actuator Test",
+        description: "Exercises GM5 door-lock relays and trunk release to diagnose intermittent locking or failing GM5 relays.",
+        routines: E85_RT_GM5_LOCKS,
+        risk: "low",
+        verified: false,
+    },
+    ServiceFunction {
+        id: "e85_ihka_flap_cal",
+        label: "E85 IHKA: HVAC Blend-Flap Calibration & Blower Sweep",
+        description: "Re-homes defrost, footwell, and temperature blend stepper flaps and sweeps blower speeds (Final Stage Resistor check).",
+        routines: E85_RT_IHKA_FLAPS,
+        risk: "low",
+        verified: false,
+    },
+    ServiceFunction {
+        id: "e85_cvm_switch_monitor",
+        label: "E85 CVM IV: Convertible Top Hall-Sensor & Switch Monitor",
+        description: "Read-only live check of convertible top latch, trunk partition microswitch, and hydraulic position sensors.",
+        routines: E85_RT_CVM_SWITCHES,
+        risk: "low",
+        verified: false,
+    },
 ];
 
 /// Look up an E85 module definition by 8-bit diagnostic address.
@@ -277,7 +475,15 @@ mod tests {
 
     #[test]
     fn all_e85_service_functions_ship_unverified() {
-        assert_eq!(E85_SERVICE_FUNCTIONS.len(), 8);
+        assert_eq!(E85_SERVICE_FUNCTIONS.len(), 23);
+        let mut seen_ids = HashSet::new();
+        for sf in E85_SERVICE_FUNCTIONS {
+            assert!(seen_ids.insert(sf.id), "duplicate E85 service function id '{}'", sf.id);
+        }
+        assert!(e85_service_function_by_id("e85_dme_disa_test").is_some());
+        assert!(e85_service_function_by_id("e85_egs_atf_fill_mode").is_some());
+        assert!(e85_service_function_by_id("e85_kombi_sia_reset").is_some());
+        assert!(e85_service_function_by_id("e85_cvm_switch_monitor").is_some());
         for sf in E85_SERVICE_FUNCTIONS {
             assert!(
                 !sf.verified,

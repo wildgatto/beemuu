@@ -64,6 +64,50 @@
    * Format the E85 module directory and unverified service-function stubs into
    * a compact plain-text summary for the UI panel.
    */
+  /**
+   * Evaluate ZF 5HP19 automatic transmission ATF fill-level check window (30–50 °C).
+   * Fill level must be checked with engine idling in Park inside this window.
+   */
+  function evaluateZf5hp19AtfFillWindow(tempC) {
+    const t = Number(tempC);
+    if (!Number.isFinite(t)) {
+      return { status: "unknown", ok: false, tempC: null, message: "Enter a valid ATF temperature in °C." };
+    }
+    const tempF = Math.round((t * 9 / 5 + 32) * 10) / 10;
+    if (t < 30) {
+      return {
+        status: "too_cold",
+        ok: false,
+        tempC: t,
+        tempF,
+        message: `${t.toFixed(1)} °C (${tempF} °F) — TOO COLD: idle engine in Park and shift through P-R-N-D until ATF reaches 30 °C.`,
+      };
+    }
+    if (t <= 50) {
+      return {
+        status: "in_window",
+        ok: true,
+        tempC: t,
+        tempF,
+        message: `${t.toFixed(1)} °C (${tempF} °F) — IN ZF 5HP19 FILL WINDOW (30–50 °C): safe to check/top off fill plug with engine idling in Park.`,
+      };
+    }
+    return {
+      status: "too_hot",
+      ok: false,
+      tempC: t,
+      tempF,
+      message: `${t.toFixed(1)} °C (${tempF} °F) — TOO HOT (> 50 °C): let transmission cool below 50 °C before opening fill plug (thermal expansion causes underfill).`,
+    };
+  }
+
+  function classifyE85ServiceGroup(sf) {
+    const id = String((sf && sf.id) || "");
+    if (id.startsWith("e85_dme_") || id.startsWith("e85_ews_")) return "M54 Engine / DME & EWS3";
+    if (id.startsWith("e85_egs_")) return "ZF 5HP19 Automatic (EGS)";
+    return "E85 Z4 Chassis & Body";
+  }
+
   function formatE85Directory(modules, serviceFunctions) {
     const mods = Array.isArray(modules) ? modules : [];
     const svcs = Array.isArray(serviceFunctions) ? serviceFunctions : [];
@@ -721,6 +765,18 @@
     });
 
     updateCsvButton();
+    const atfCheckBtn = document.getElementById("zf5hp19-atf-check-btn");
+    if (atfCheckBtn) {
+      atfCheckBtn.addEventListener("click", function () {
+        const inp = document.getElementById("zf5hp19-atf-temp-c");
+        const out = document.getElementById("zf5hp19-atf-badge");
+        const res = evaluateZf5hp19AtfFillWindow(inp ? inp.value : NaN);
+        if (out) {
+          out.textContent = res.message;
+          out.style.color = res.ok ? "var(--ok, #4caf50)" : "var(--warn, #f59e0b)";
+        }
+      });
+    }
   }
 
   return {
@@ -735,6 +791,8 @@
     buildDemoM54HealthSnapshot,
     buildLiveM54HealthSnapshot,
     renderM54HealthHtml,
+    evaluateZf5hp19AtfFillWindow,
+    classifyE85ServiceGroup,
     initE85RamUi,
   };
 });

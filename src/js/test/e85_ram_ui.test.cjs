@@ -188,3 +188,24 @@ test("index.html wires Z4 simulator option, MS45 binary/SP-Daten toolkit, and M5
   const mainJs = fs.readFileSync(path.join(__dirname, "../main.js"), "utf8");
   assert.ok(mainJs.includes('kind === "sim_z4_ms45"'), "Missing sim_z4_ms45 branch in main.js");
 });
+
+test("evaluateZf5hp19AtfFillWindow classifies cold, 30-50C fill window, and hot accurately", () => {
+  const cold = e85Ui.evaluateZf5hp19AtfFillWindow(24);
+  assert.equal(cold.status, "too_cold");
+  assert.equal(cold.ok, false);
+
+  const ok = e85Ui.evaluateZf5hp19AtfFillWindow(38.5);
+  assert.equal(ok.status, "in_window");
+  assert.equal(ok.ok, true);
+  assert.match(ok.message, /30–50 °C/);
+
+  const hot = e85Ui.evaluateZf5hp19AtfFillWindow(58);
+  assert.equal(hot.status, "too_hot");
+  assert.equal(hot.ok, false);
+});
+
+test("classifyE85ServiceGroup separates M54 Engine, ZF 5HP19, and Chassis functions", () => {
+  assert.match(e85Ui.classifyE85ServiceGroup({ id: "e85_dme_disa_test" }), /M54 Engine/);
+  assert.match(e85Ui.classifyE85ServiceGroup({ id: "e85_egs_atf_fill_mode" }), /ZF 5HP19/);
+  assert.match(e85Ui.classifyE85ServiceGroup({ id: "e85_kombi_sia_reset" }), /Chassis/);
+});
