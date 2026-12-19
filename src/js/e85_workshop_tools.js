@@ -556,12 +556,13 @@
       });
       html += "</tbody></table>";
       ds2Out.innerHTML = html;
+      window.dispatchEvent(new CustomEvent("beemuu:ds2-scan", { detail: { entries } }));
     }
 
     async function runDs2Scan() {
       const port = ds2PortSel ? ds2PortSel.value : "";
       if (ds2Status) {
-        ds2Status.textContent = port ? `Scanning 11 E85 DS2 modules on ${port} (9600 8E1)...` : "Scanning 11 E85 DS2 modules (Simulator)...";
+        ds2Status.textContent = port ? `Scanning 15 E85 DS2 modules on ${port} (9600 8E1)...` : "Scanning 15 E85 DS2 modules (Simulator)...";
       }
       try {
         const entries = await invokeTauri("ds2_scan_e85", { port: port || null });
@@ -591,6 +592,7 @@
               ds2Status.textContent = `0x${hexByte(addr)}: ${dtcs.length} fault(s)` +
                 (dtcs.length ? ` — ${dtcs.map((d) => `${d.module}:${d.code}`).join(", ")}` : " (clean)");
             }
+            window.dispatchEvent(new CustomEvent("beemuu:ds2-dtcs", { detail: { address: addr, dtcs } }));
           }
         } catch (err) {
           if (ds2Status) ds2Status.textContent = `DS2 ${act} error on 0x${hexByte(addr)}: ${err}`;

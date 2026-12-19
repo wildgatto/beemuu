@@ -37,7 +37,7 @@ test("2. E85 Bus Topology Tree renders all 13 ECUs and computes pre/post DTC-cle
   const svg = core.renderTopologyTreeSvg(before, "DME");
   assert.match(svg, /<svg /);
   assert.match(svg, /DME \(0x12\)/);
-  assert.match(svg, /EGS \(0x18\)/);
+  assert.match(svg, /EGS \(0x32\)/);
   assert.match(svg, /CVM \(0x9C\)/);
 
   const after = core.simulateClearAllDtcs(before);
@@ -114,4 +114,39 @@ test("5. ISTA+ Workshop tab, top-bar KL30/KL15 pill, shell_nav entry, and CSP sa
     assert.doesNotMatch(src, /\bnew\s+Function\s*\(/);
     assert.doesNotMatch(src, /\bonclick\s*=/i);
   }
+});
+
+test("6. mergeLiveScansIntoTopology merges live Vehicle Test + Card 5 DS2 scans and clears demo faults", () => {
+  const demo = core.buildDemoE85TopologyState();
+  // Step 1: K-Line Vehicle Test returns DME (0x12, 0 faults) and EPS (0x37, 0 faults)
+  const afterKline = core.mergeLiveScansIntoTopology(demo, {
+    vehicleModules: [
+      { address: 0x12, name: "DME", present: true, fault_count: 0, ident: "7561380" },
+      { address: 0x37, name: "EPS", present: true, fault_count: 0, ident: "6777246" },
+      { address: 0x29, name: "DSC", present: false, fault_count: null },
+    ],
+  });
+  assert.equal(afterKline.isLive, true);
+  assert.equal(afterKline.liveSources.klineResponding, 2);
+  const dme = afterKline.nodes.find(n => n.id === "DME");
+  assert.equal(dme.status, "ok");
+  assert.equal(dme.dtcs.length, 0);
+  assert.equal(dme.ident, "7561380");
+
+  // Step 2: Card 5 DS2 scan returns EGS (0x32, 0 faults) and GM5 (0x00, 1 fault GM5:0D)
+  const afterBoth = core.mergeLiveScansIntoTopology(afterKline, {
+    ds2Entries: [
+      { address: 0x32, prefix: "EGS", prg: "gs8604.prg", responding: true, dtc_count: 0, dtcs: [] },
+      { address: 0x00, prefix: "GM5", prg: "zke3_gm5.prg", responding: true, dtc_count: 1, dtcs: [
+        { module: "GM5", code: "0D", status: 0x21, text: "ZKE5 GM5: Window anti-trap strip interruption" },
+      ] },
+    ],
+  });
+  // DME stays OK from K-Line scan while GM5 updates to warn with GM5:0D
+  assert.equal(afterBoth.nodes.find(n => n.id === "DME").status, "ok");
+  assert.equal(afterBoth.nodes.find(n => n.id === "EGS").status, "ok");
+  const gm5 = afterBoth.nodes.find(n => n.id === "GM5");
+  assert.equal(gm5.status, "fault");
+  assert.equal(gm5.dtcs.length, 1);
+  assert.equal(gm5.dtcs[0].code, "GM5:0D");
 });

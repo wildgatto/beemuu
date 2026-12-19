@@ -87,7 +87,7 @@
   const E85_TOPOLOGY_NODES = Object.freeze([
     // K-Line Powertrain (OBD Pin 7/8 bridged)
     { id: "DME", addr: "0x12", bus: "K-Line Powertrain", name: "Siemens MS45.0", desc: "M54B25 Engine Control (DME)", col: 0, row: 0 },
-    { id: "EGS", addr: "0x18", bus: "K-Line Powertrain", name: "ZF 5HP19 EGS", desc: "Automatic Transmission Control", col: 1, row: 0 },
+    { id: "EGS", addr: "0x32", bus: "K-Line Powertrain", name: "ZF 5HP19 EGS", desc: "Automatic Transmission Control (GS8.60.4)", col: 1, row: 0 },
     { id: "DSC", addr: "0x29", bus: "K-Line Powertrain", name: "MK60 DSC / ABS", desc: "Dynamic Stability Control & SAS", col: 2, row: 0 },
     { id: "EPS", addr: "0x37", bus: "K-Line Powertrain", name: "Column EPS", desc: "Electric Power Steering", col: 3, row: 0 },
     { id: "EWS", addr: "0x44", bus: "K-Line Powertrain", name: "EWS3 Immobiliser", desc: "Drive-Away Protection & Rolling Code", col: 4, row: 0 },
@@ -138,6 +138,179 @@
         return Object.assign({}, n, { status: "ok", dtcs: [] });
       }),
     };
+  }
+
+  const KLINE_ADDR_TO_NODE_ID = Object.freeze({
+    0x12: "DME",
+    0x18: "EGS",
+    0x32: "EGS",
+    0x29: "DSC",
+    0x19: "DSC",
+    0x37: "EPS",
+    0x30: "EPS",
+    0x44: "EWS",
+    0x60: "KOMBI",
+    0x78: "IHKA",
+    0xA4: "MRS",
+    0x01: "MRS",
+    0x64: "PDC",
+    0x70: "RAD",
+  });
+
+  const DS2_ADDR_TO_NODE_ID = Object.freeze({
+    0x32: "EGS",
+    0x44: "EWS",
+    0x00: "GM5",
+    0x80: "KOMBI",
+    0x5B: "IHKA",
+    0x9C: "CVM",
+    0x46: "CID",
+    0x60: "PDC",
+    0x68: "RAD",
+  });
+
+  function buildEmptyLiveTopologyState() {
+    return {
+      timestamp: new Date().toISOString(),
+      vehicle: "Live BMW E85 Z4 Session",
+      isLive: true,
+      liveSources: {
+        klineScanned: false,
+        klineResponding: 0,
+        ds2Scanned: false,
+        ds2Responding: 0,
+        ds2Total: 0,
+        ds2Faults: 0,
+      },
+      nodes: E85_TOPOLOGY_NODES.map(n => Object.assign({}, n, {
+        status: "unresponsive",
+        dtcs: [],
+        ident: "",
+      })),
+    };
+  }
+
+  function normalizeLiveDtcs(rawDtcs, fallbackPrefix) {
+    if (!Array.isArray(rawDtcs)) return [];
+    return rawDtcs.map(d => {
+      const code = d.module && d.code
+        ? `${d.module}:${d.code}`
+        : String(d.code || (fallbackPrefix ? `${fallbackPrefix}:??` : "??"));
+      const text = String(d.description || d.text || "Stored fault");
+      const statusByte = typeof d.status === "number" ? d.status : 0;
+      const isActive = (statusByte & 0x41) !== 0 || /active|current/i.test(String(d.status || ""));
+      return {
+        code,
+        severity: isActive ? "active" : "intermittent",
+        text,
+        persistent: isActive,
+      };
+    });
+  }
+
+  function mergeLiveScansIntoTopology(baseState, payload) {
+    const src = (baseState && baseState.isLive)
+      ? {
+          timestamp: new Date().toISOString(),
+          vehicle: baseState.vehicle || "Live BMW E85 Z4 Session",
+          isLive: true,
+          liveSources: Object.assign({
+            klineScanned: false,
+            klineResponding: 0,
+            ds2Scanned: false,
+            ds2Responding: 0,
+            ds2Total: 0,
+            ds2Faults: 0,
+          }, baseState.liveSources || {}),
+          nodes: (baseState.nodes || E85_TOPOLOGY_NODES).map(n => Object.assign({}, n, {
+            dtcs: Array.isArray(n.dtcs) ? n.dtcs.map(d => Object.assign({}, d)) : [],
+          })),
+        }
+      : buildEmptyLiveTopologyState();
+
+    const byId = new Map(src.nodes.map(n => [n.id, n]));
+    const p = payload || {};
+
+    if (Array.isArray(p.vehicleModules)) {
+      src.liveSources.klineScanned = true;
+      src.liveSources.klineResponding = p.vehicleModules.filter(m => m && m.present).length;
+      for (const m of p.vehicleModules) {
+        if (!m || typeof m.address !== "number") continue;
+        const nodeId = KLINE_ADDR_TO_NODE_ID[m.address];
+        if (!nodeId) continue;
+        const node = byId.get(nodeId);
+        if (!node) continue;
+        // Don't clobber an already-present module with an absent alternate address (e.g. 0x30 vs 0x37)
+        if (!m.present && node.status !== "unresponsive") continue;
+        if (!m.present) {
+          node.status = "unresponsive";
+          continue;
+        }
+        node.addr = `0x${m.address.toString(16).toUpperCase().padStart(2, "0")}`;
+        if (m.ident) node.ident = String(m.ident);
+        const fc = typeof m.fault_count === "number" ? m.fault_count : 0;
+        if (fc === 0) {
+          node.status = "ok";
+          node.dtcs = [];
+        } else {
+          node.status = "fault";
+          if (!node.dtcs || node.dtcs.length !== fc) {
+            node.dtcs = Array.from({ length: fc }, (_, idx) => ({
+              code: `${node.id}:#${idx + 1}`,
+              severity: "active",
+              text: "Fault present — open Diagnostics and read fault memory for full text",
+              persistent: true,
+            }));
+          }
+        }
+      }
+    }
+
+    if (Array.isArray(p.ds2Entries)) {
+      src.liveSources.ds2Scanned = true;
+      src.liveSources.ds2Total = p.ds2Entries.length;
+      src.liveSources.ds2Responding = p.ds2Entries.filter(e => e && e.responding).length;
+      src.liveSources.ds2Faults = p.ds2Entries.reduce((acc, e) => acc + ((e && e.dtc_count) || 0), 0);
+      for (const e of p.ds2Entries) {
+        if (!e || typeof e.address !== "number") continue;
+        const nodeId = DS2_ADDR_TO_NODE_ID[e.address];
+        if (!nodeId) continue;
+        const node = byId.get(nodeId);
+        if (!node) continue;
+        if (!e.responding) {
+          node.status = "unresponsive";
+          node.dtcs = [];
+          continue;
+        }
+        node.addr = `0x${e.address.toString(16).toUpperCase().padStart(2, "0")}`;
+        if (e.prg) node.ident = e.prg;
+        const dtcs = normalizeLiveDtcs(e.dtcs, e.prefix || node.id);
+        node.dtcs = dtcs;
+        if (dtcs.length === 0) {
+          node.status = "ok";
+        } else {
+          node.status = dtcs.some(d => d.severity === "active") ? "fault" : "warn";
+        }
+      }
+    }
+
+    if (p.faultRead && typeof p.faultRead.address === "number") {
+      const addr = p.faultRead.address;
+      const isDs2 = Boolean(p.faultRead.isDs2);
+      const nodeId = isDs2
+        ? DS2_ADDR_TO_NODE_ID[addr]
+        : (KLINE_ADDR_TO_NODE_ID[addr] || DS2_ADDR_TO_NODE_ID[addr]);
+      if (nodeId && byId.has(nodeId)) {
+        const node = byId.get(nodeId);
+        const dtcs = normalizeLiveDtcs(p.faultRead.dtcs, node.id);
+        node.dtcs = dtcs;
+        node.status = dtcs.length === 0
+          ? "ok"
+          : (dtcs.some(d => d.severity === "active") ? "fault" : "warn");
+      }
+    }
+
+    return src;
   }
 
   function simulateClearAllDtcs(state) {
@@ -465,6 +638,7 @@
     evaluateTerminalStatus,
     E85_TOPOLOGY_NODES,
     buildDemoE85TopologyState,
+    mergeLiveScansIntoTopology,
     simulateClearAllDtcs,
     diffTopologySnapshots,
     renderTopologyTreeSvg,

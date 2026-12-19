@@ -654,7 +654,7 @@ $("btn-scan").addEventListener("click", async () => {
     fillExplorerEcus();
     fillSecurityEcus();
     window.beeemuuV3._notify();
-    window.dispatchEvent(new CustomEvent("beemuu:vehicle-scan"));
+    window.dispatchEvent(new CustomEvent("beemuu:vehicle-scan", { detail: { modules } }));
     const found = modules.filter((m) => m.present).length;
     setStatus(`Vehicle test complete — ${found} control units found`);
     refreshFrmCodingCard();
@@ -2149,6 +2149,7 @@ async function exportFrmCodingDump() {
       fillExplorerEcus();
       fillSecurityEcus();
       renderTree();
+      window.dispatchEvent(new CustomEvent("beemuu:vehicle-scan", { detail: { modules } }));
       refreshFrmCodingCard();
       frm = api.findFrm(modules);
     }

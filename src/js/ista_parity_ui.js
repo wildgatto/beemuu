@@ -101,6 +101,7 @@
   // =========================================================================
   function initTopologyPanel(core) {
     const svgHost = $("ista-topo-svg");
+    const liveBar = $("ista-topo-live-bar");
     const inspector = $("ista-topo-inspector");
     const diffHost = $("ista-topo-diff");
     const btnLoad = $("ista-topo-load-demo");
@@ -128,7 +129,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
           <div>
             <strong>${core.escapeHtml(node.id)} (${core.escapeHtml(node.addr)}) — ${core.escapeHtml(node.name)}</strong>
-            <div class="muted">${core.escapeHtml(node.bus)} · ${core.escapeHtml(node.desc)}</div>
+            <div class="muted">${core.escapeHtml(node.bus)} · ${core.escapeHtml(node.desc)}${node.ident ? ` · <code>${core.escapeHtml(node.ident)}</code>` : ""}</div>
           </div>
           <div style="display:flex;gap:6px;">
             <button type="button" class="btn btn-small" id="ista-jump-service">Open Service Functions</button>
@@ -143,7 +144,44 @@
       if (diagBtn) diagBtn.addEventListener("click", () => switchToView("diagnostics"));
     }
 
+    function renderLiveBar() {
+      if (!liveBar) return;
+      if (!currentState.isLive) {
+        liveBar.innerHTML = `<span style="display:inline-block;padding:1px 6px;border-radius:4px;background:#334155;color:#e2e8f0;font-weight:600;margin-right:6px;">DEMO</span>Showing simulated 2005 Z4 state — run <strong>Vehicle Test</strong> or <strong>Card 5 DS2 Scan</strong> to populate live car data.`;
+        return;
+      }
+      const ls = currentState.liveSources || {};
+      const parts = [];
+      if (ls.klineScanned) parts.push(`K-Line Vehicle Test: ${ls.klineResponding} responding`);
+      if (ls.ds2Scanned) parts.push(`DS2 K-Bus: ${ls.ds2Responding}/${ls.ds2Total} responding (${ls.ds2Faults} fault${ls.ds2Faults === 1 ? "" : "s"})`);
+      const summary = parts.length ? parts.join(" · ") : "Live ECU fault update received";
+      liveBar.innerHTML = `<span style="display:inline-block;padding:1px 6px;border-radius:4px;background:#14532d;color:#dcfce7;border:1px solid #22c55e;font-weight:700;margin-right:6px;">LIVE CAR</span>${core.escapeHtml(summary)}`;
+    }
+
+    function renderDiffIfSnapshot() {
+      if (!preClearSnapshot || !diffHost) return;
+      const diff = core.diffTopologySnapshots(preClearSnapshot, currentState);
+      const rowsHtml = diff.rows.map(r => `
+        <tr>
+          <td><code>${core.escapeHtml(r.id)} (${core.escapeHtml(r.addr)})</code></td>
+          <td>${core.escapeHtml(r.beforeStatus)} &rarr; ${core.escapeHtml(r.afterStatus)}</td>
+          <td>${r.cleared.map(d => `<code>${core.escapeHtml(d.code)}</code>`).join(", ") || "—"}</td>
+          <td>${r.persisted.map(d => `<code>${core.escapeHtml(d.code)}</code>`).join(", ") || "None"}</td>
+        </tr>
+      `).join("");
+      diffHost.innerHTML = `
+        <div style="margin-top:8px;">
+          <strong>Pre/Post Fault-Clear Diff:</strong> ${diff.clearedCount} fault(s) cleared, ${diff.remainingCount} fault(s) remaining.
+          <table class="data-table" style="width:100%;margin-top:6px;border-collapse:collapse;">
+            <thead><tr><th>ECU</th><th>Status Change</th><th>Cleared DTCs</th><th>Persistent DTCs</th></tr></thead>
+            <tbody>${rowsHtml || '<tr><td colspan="4" class="muted">No status changes since snapshot.</td></tr>'}</tbody>
+          </table>
+        </div>
+      `;
+    }
+
     function renderTree() {
+      renderLiveBar();
       svgHost.innerHTML = core.renderTopologyTreeSvg(currentState, selectedId);
       renderInspector();
     }
@@ -206,6 +244,42 @@
         }
       });
     }
+
+    window.addEventListener("beemuu:vehicle-scan", (ev) => {
+      const mods = ev && ev.detail && ev.detail.modules;
+      if (!Array.isArray(mods)) return;
+      currentState = core.mergeLiveScansIntoTopology(currentState, { vehicleModules: mods });
+      renderTree();
+      renderDiffIfSnapshot();
+    });
+
+    window.addEventListener("beemuu:ds2-scan", (ev) => {
+      const entries = ev && ev.detail && ev.detail.entries;
+      if (!Array.isArray(entries)) return;
+      currentState = core.mergeLiveScansIntoTopology(currentState, { ds2Entries: entries });
+      renderTree();
+      renderDiffIfSnapshot();
+    });
+
+    window.addEventListener("beemuu:fault-read", (ev) => {
+      const detail = ev && ev.detail;
+      if (!detail || typeof detail.address !== "number") return;
+      currentState = core.mergeLiveScansIntoTopology(currentState, {
+        faultRead: { address: detail.address, dtcs: detail.dtcs || [], isDs2: false },
+      });
+      renderTree();
+      renderDiffIfSnapshot();
+    });
+
+    window.addEventListener("beemuu:ds2-dtcs", (ev) => {
+      const detail = ev && ev.detail;
+      if (!detail || typeof detail.address !== "number") return;
+      currentState = core.mergeLiveScansIntoTopology(currentState, {
+        faultRead: { address: detail.address, dtcs: detail.dtcs || [], isDs2: true },
+      });
+      renderTree();
+      renderDiffIfSnapshot();
+    });
 
     renderTree();
   }
