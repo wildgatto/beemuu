@@ -1,0 +1,377 @@
+# BMW E85 Z4 Factory KWP2000 Live-Data Profiles (MS45.0 DME + DSC MK60)
+# Service IDs (local:XX -> KWP 0x21 XX, did:XXXX -> KWP 0x22 XX XX) extracted directly
+# from official BMW EDIABAS .PRG files (ms450ds0.prg and dsc_mk60.prg).
+# Every `decode` value is validated against src-tauri/src/data/live.rs.
+
+[[profile]]
+id = "e85_ms45_kwp_factory"
+label = "E85 Z4 M54 — MS45.0 KWP2000 Factory (0x21/0x22 + OBD-II) [PRG]"
+
+  [[profile.param]]
+  id = "rpm_obd"
+  label = "Engine speed (OBD)"
+  unit = "rpm"
+  target = 0x12
+  query = "obd:0C"
+  decode = "u16_quarter"
+  min = 0.0
+  max = 7000.0
+
+  [[profile.param]]
+  id = "maf_obd"
+  label = "Mass air flow (OBD)"
+  unit = "g/s"
+  target = 0x12
+  query = "obd:10"
+  decode = "u16_div100"
+  min = 0.0
+  max = 300.0
+
+  [[profile.param]]
+  id = "coolant_obd"
+  label = "Coolant temp (OBD)"
+  unit = "°C"
+  target = 0x12
+  query = "obd:05"
+  decode = "temp_u8"
+  min = -40.0
+  max = 150.0
+
+  [[profile.param]]
+  id = "iat_obd"
+  label = "Intake air temp (OBD)"
+  unit = "°C"
+  target = 0x12
+  query = "obd:0F"
+  decode = "temp_u8"
+  min = -40.0
+  max = 80.0
+
+  [[profile.param]]
+  id = "timing_obd"
+  label = "Ignition timing advance (OBD)"
+  unit = "°"
+  target = 0x12
+  query = "obd:0E"
+  decode = "timing_u8"
+  min = -20.0
+  max = 60.0
+
+  [[profile.param]]
+  id = "stft_b1"
+  label = "STFT Bank 1 (OBD)"
+  unit = "%"
+  target = 0x12
+  query = "obd:06"
+  decode = "fuel_trim_u8"
+  min = -25.0
+  max = 25.0
+
+  [[profile.param]]
+  id = "ltft_b1"
+  label = "LTFT Bank 1 (OBD)"
+  unit = "%"
+  target = 0x12
+  query = "obd:07"
+  decode = "fuel_trim_u8"
+  min = -25.0
+  max = 25.0
+
+  [[profile.param]]
+  id = "stft_b2"
+  label = "STFT Bank 2 (OBD)"
+  unit = "%"
+  target = 0x12
+  query = "obd:08"
+  decode = "fuel_trim_u8"
+  min = -25.0
+  max = 25.0
+
+  [[profile.param]]
+  id = "ltft_b2"
+  label = "LTFT Bank 2 (OBD)"
+  unit = "%"
+  target = 0x12
+  query = "obd:09"
+  decode = "fuel_trim_u8"
+  min = -25.0
+  max = 25.0
+
+  [[profile.param]]
+  id = "ms45_ews_sync_mode"
+  label = "EWS3 Sync Status (STATUS_SYNC_MODE 21 06)"
+  unit = ""
+  target = 0x12
+  query = "local:06"
+  decode = "u8_enum"
+  enum = { "0" = "Start value accepted", "1" = "Understood, not accepted", "2" = "Not understood", "3" = "Interface/Parity/Timeout", "4" = "Process running", "5" = "Not executed this cycle", "6" = "Duplicate random value", "7" = "No start value programmed", "33" = "2-of-3 flash value invalid" }
+  min = 0.0
+  max = 33.0
+
+  [[profile.param]]
+  id = "ms45_ews_lock"
+  label = "EWS Immobiliser Lock (STATUS_EWS_LOCK 21 49)"
+  unit = ""
+  target = 0x12
+  query = "local:49"
+  decode = "u8_enum"
+  enum = { "0" = "Unlocked (Start Enabled)", "1" = "Locked (Immobilised)" }
+  min = 0.0
+  max = 1.0
+
+  [[profile.param]]
+  id = "ms45_readiness_raw"
+  label = "OBD Readiness Flags (STATUS_READINESS 21 05)"
+  unit = "raw"
+  target = 0x12
+  query = "local:05"
+  decode = "u16"
+  min = 0.0
+  max = 65535.0
+
+  [[profile.param]]
+  id = "ms45_kwp_iat"
+  label = "Intake Air Temp Raw (STATUS_AN_LUFTTEMPERATUR 21 54)"
+  unit = "°C"
+  target = 0x12
+  query = "local:54"
+  decode = "temp_u8"
+  min = -40.0
+  max = 120.0
+
+  [[profile.param]]
+  id = "ms45_kwp_coolant"
+  label = "Engine Coolant Temp Raw (STATUS_MOTORTEMPERATUR 21 55)"
+  unit = "°C"
+  target = 0x12
+  query = "local:55"
+  decode = "temp_u8"
+  min = -40.0
+  max = 150.0
+
+  [[profile.param]]
+  id = "ms45_kwp_ubatt"
+  label = "Battery Voltage KWP (STATUS_UBATT 21 A3)"
+  unit = "V"
+  target = 0x12
+  query = "local:A3"
+  decode = "u8_tenths"
+  min = 8.0
+  max = 16.0
+
+  [[profile.param]]
+  id = "ms45_kwp_inj_time"
+  label = "Injection Pulse Raw (STATUS_ZEIT_EINSPRITZ 21 4C)"
+  unit = "ms"
+  target = 0x12
+  query = "local:4C"
+  decode = "u16_div100"
+  min = 0.0
+  max = 50.0
+
+  [[profile.param]]
+  id = "ms45_kwp_o2_heat_v1"
+  label = "O2 Heater Pre-Cat B1 (STATUS_L_SONDE_HEIZUNG_V_1 21 44)"
+  unit = "%"
+  target = 0x12
+  query = "local:44"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "ms45_kwp_o2_heat_v2"
+  label = "O2 Heater Pre-Cat B2 (STATUS_L_SONDE_HEIZUNG_V_2 21 43)"
+  unit = "%"
+  target = 0x12
+  query = "local:43"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "ms45_kwp_o2_heat_h1"
+  label = "O2 Heater Post-Cat B1 (STATUS_L_SONDE_HEIZUNG_H_1 21 42)"
+  unit = "%"
+  target = 0x12
+  query = "local:42"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "ms45_kwp_o2_heat_h2"
+  label = "O2 Heater Post-Cat B2 (STATUS_L_SONDE_HEIZUNG_H_2 21 41)"
+  unit = "%"
+  target = 0x12
+  query = "local:41"
+  decode = "percent_a"
+  min = 0.0
+  max = 100.0
+
+  [[profile.param]]
+  id = "ms45_sys_sec_air"
+  label = "Secondary Air System Check (21 20)"
+  unit = ""
+  target = 0x12
+  query = "local:20"
+  decode = "u8_enum"
+  enum = { "1" = "Test running", "3" = "Complete (valid)", "6" = "Start blocked", "7" = "Not started" }
+  min = 0.0
+  max = 7.0
+
+  [[profile.param]]
+  id = "ms45_sys_dmtl"
+  label = "DMTL EVAP Leak Check (21 DA)"
+  unit = ""
+  target = 0x12
+  query = "local:DA"
+  decode = "u8_enum"
+  enum = { "1" = "Test running", "3" = "Complete (valid)", "6" = "Start blocked", "7" = "Not started" }
+  min = 0.0
+  max = 7.0
+
+  [[profile.param]]
+  id = "ms45_sys_o2"
+  label = "O2 Sensor System Check (21 DF)"
+  unit = ""
+  target = 0x12
+  query = "local:DF"
+  decode = "u8_enum"
+  enum = { "1" = "Test running", "3" = "Complete (valid)", "6" = "Start blocked", "7" = "Not started" }
+  min = 0.0
+  max = 7.0
+
+  [[profile.param]]
+  id = "ms45_did_roughness"
+  label = "Cylinder Roughness Block (STATUS_MOTORLAUFUNRUHE 22 4003)"
+  unit = "raw"
+  target = 0x12
+  query = "did:4003"
+  decode = "s16"
+  min = -500.0
+  max = 500.0
+
+  [[profile.param]]
+  id = "ms45_did_vanos_adapt"
+  label = "VANOS Cam Adaptation Block (STATUS_NOCKENWELLE_ADAPTION 22 4006)"
+  unit = "raw"
+  target = 0x12
+  query = "did:4006"
+  decode = "s16"
+  min = -500.0
+  max = 500.0
+
+  [[profile.param]]
+  id = "ms45_did_mix_adapt"
+  label = "Mixture Adaptation Block (STATUS_ADAPTION_GEMISCH 22 400A)"
+  unit = "raw"
+  target = 0x12
+  query = "did:400A"
+  decode = "s16"
+  min = -500.0
+  max = 500.0
+
+[[profile]]
+id = "e85_dsc_mk60_factory"
+label = "E85 Z4 Chassis — DSC MK60 (0x29 KWP2000 0x21/0x22) [PRG]"
+
+  [[profile.param]]
+  id = "dme_speed"
+  label = "Vehicle speed (DME ref)"
+  unit = "km/h"
+  target = 0x12
+  query = "obd:0D"
+  decode = "u8"
+  min = 0.0
+  max = 300.0
+
+  [[profile.param]]
+  id = "dme_rpm"
+  label = "Engine speed (DME ref)"
+  unit = "rpm"
+  target = 0x12
+  query = "obd:0C"
+  decode = "u16_quarter"
+  min = 0.0
+  max = 7000.0
+
+  [[profile.param]]
+  id = "dsc_wheel_speed_block"
+  label = "Wheel Speed Block FL/FR/RL/RR (STATUS_RADGESCHWINDIGKEIT 21 07)"
+  unit = "raw"
+  target = 0x29
+  query = "local:07"
+  decode = "u16"
+  min = 0.0
+  max = 65535.0
+
+  [[profile.param]]
+  id = "dsc_switches"
+  label = "DSC Switches & Brake Light (STATUS_SCHALTER 21 05)"
+  unit = "bits"
+  target = 0x29
+  query = "local:05"
+  decode = "u8"
+  min = 0.0
+  max = 255.0
+
+  [[profile.param]]
+  id = "dsc_sensors"
+  label = "Yaw / Lat-G / Pressure Block (STATUS_SENSOREN 21 06)"
+  unit = "raw"
+  target = 0x29
+  query = "local:06"
+  decode = "s16"
+  min = -32768.0
+  max = 32767.0
+
+  [[profile.param]]
+  id = "dsc_sensor_offsets"
+  label = "DSC Sensor Zero Offsets (STATUS_SENSOREN_OFFSET 21 02)"
+  unit = "raw"
+  target = 0x29
+  query = "local:02"
+  decode = "s16"
+  min = -32768.0
+  max = 32767.0
+
+  [[profile.param]]
+  id = "dsc_rpa_status"
+  label = "Flat Tire Monitor RPA (STATUS_LESEN_RPA 21 04)"
+  unit = "raw"
+  target = 0x29
+  query = "local:04"
+  decode = "u8"
+  min = 0.0
+  max = 255.0
+
+  [[profile.param]]
+  id = "dsc_can_lws_angle"
+  label = "Steering Angle Sensor CAN LWS (22 01F5)"
+  unit = "raw"
+  target = 0x29
+  query = "did:01F5"
+  decode = "s16"
+  min = -32768.0
+  max = 32767.0
+
+  [[profile.param]]
+  id = "dsc_can_dme1"
+  label = "DME-to-DSC CAN Frame 1 (22 0316)"
+  unit = "raw"
+  target = 0x29
+  query = "did:0316"
+  decode = "u16"
+  min = 0.0
+  max = 65535.0
+
+  [[profile.param]]
+  id = "dsc_can_egs1"
+  label = "EGS-to-DSC CAN Frame 1 (22 043F)"
+  unit = "raw"
+  target = 0x29
+  query = "did:043F"
+  decode = "u16"
+  min = 0.0
+  max = 65535.0

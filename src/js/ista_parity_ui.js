@@ -400,6 +400,118 @@
     renderCoding();
   }
 
+  // =========================================================================
+  // 5. Card 4: E85 Factory .PRG Decoders (Readiness, Freeze-Frame, 9-Mod DTCs)
+  // =========================================================================
+  function initPrgDecodersPanel(core) {
+    const prg = typeof window !== "undefined" ? window.E85PrgDecoders : null;
+    if (!prg) return;
+
+    const rdyInput = $("ista-rdy-hex");
+    const rdyBtn = $("ista-rdy-decode");
+    const rdyOut = $("ista-rdy-out");
+
+    const ffDtcInput = $("ista-ff-dtc");
+    const ffHexInput = $("ista-ff-hex");
+    const ffBtn = $("ista-ff-decode");
+    const ffOut = $("ista-ff-out");
+
+    const dtcModSel = $("ista-dtc-mod");
+    const dtcQueryInput = $("ista-dtc-q");
+    const dtcOut = $("ista-dtc-out");
+
+    function renderReadiness() {
+      if (!rdyInput || !rdyOut) return;
+      const res = prg.decodeReadinessBytes(rdyInput.value);
+      if (!res.valid) {
+        rdyOut.innerHTML = `<p class="muted">${core.escapeHtml(res.error)}</p>`;
+        return;
+      }
+      const badgeColor = res.emissionsReady ? "#22c55e" : "#f59e0b";
+      const badgeText = res.emissionsReady ? "EMISSIONS READY" : `${res.incompleteCount} INCOMPLETE`;
+      const milPart = res.milOn == null ? "" : ` · MIL: <strong>${res.milOn ? "ON" : "OFF"}</strong> (DTCs: ${res.dtcCount})`;
+      rdyOut.innerHTML = `
+        <div style="margin-bottom:6px;font-size:12px;">
+          <span style="display:inline-block;padding:2px 7px;border-radius:4px;background:${badgeColor};color:#0f172a;font-weight:700;">${core.escapeHtml(badgeText)}</span>
+          <span class="muted"> ${res.readyCount}/${res.supportedCount} supported monitors ready${milPart}</span>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead><tr><th style="text-align:left;padding:3px;">Monitor</th><th style="text-align:left;padding:3px;">PRG Flag</th><th style="text-align:left;padding:3px;">Status</th></tr></thead>
+          <tbody>
+            ${res.monitors.map((m) => {
+              const color = m.status === "READY" ? "#22c55e" : (m.status === "INCOMPLETE" ? "#f59e0b" : "#94a3b8");
+              return `<tr style="border-top:1px solid var(--border,#334155);">
+                <td style="padding:3px;">${core.escapeHtml(m.label)}</td>
+                <td style="padding:3px;"><code>${core.escapeHtml(m.stat)}</code></td>
+                <td style="padding:3px;color:${color};font-weight:600;">${core.escapeHtml(m.status)}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderFreezeFrame() {
+      if (!ffDtcInput || !ffHexInput || !ffOut) return;
+      const rec = prg.decodeFreezeFrameRecord(ffDtcInput.value, ffHexInput.value);
+      const dtcMatch = prg.searchE85Dtcs(rec.dtc, "DME").find((d) => d.c === rec.dtc);
+      if (!rec.found) {
+        ffOut.innerHTML = `<p class="muted">No MS45.0 FUMWELTMATRIX entry for DTC <code>${core.escapeHtml(rec.dtc)}</code>.</p>`;
+        return;
+      }
+      ffOut.innerHTML = `
+        <div style="font-size:12px;margin-bottom:6px;">
+          <code>0x${core.escapeHtml(rec.dtc)}</code>${dtcMatch ? ` — ${core.escapeHtml(dtcMatch.t)}` : ""}
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead><tr><th style="text-align:left;padding:3px;">UWNR</th><th style="text-align:left;padding:3px;">Environmental Condition</th><th style="text-align:left;padding:3px;">Raw</th><th style="text-align:left;padding:3px;">Scaled</th></tr></thead>
+          <tbody>
+            ${rec.values.map((v) => `<tr style="border-top:1px solid var(--border,#334155);">
+              <td style="padding:3px;"><code>0x${core.escapeHtml(v.uwnr)}</code></td>
+              <td style="padding:3px;">${core.escapeHtml(v.label)}</td>
+              <td style="padding:3px;"><code>${core.escapeHtml(String(v.raw))}</code></td>
+              <td style="padding:3px;"><strong>${core.escapeHtml(v.formatted || String(v.value))}</strong></td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderDtcSearch() {
+      if (!dtcOut) return;
+      const mod = dtcModSel ? dtcModSel.value : "ALL";
+      const q = dtcQueryInput ? dtcQueryInput.value : "";
+      const hits = prg.searchE85Dtcs(q, mod);
+      const shown = hits.slice(0, 60);
+      if (shown.length === 0) {
+        dtcOut.innerHTML = `<p class="muted">No matching factory .PRG fault codes.</p>`;
+        return;
+      }
+      dtcOut.innerHTML = `
+        <div class="muted" style="font-size:12px;margin-bottom:4px;">Showing ${shown.length} of ${hits.length} matching factory codes</div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px;">
+          <thead><tr><th style="text-align:left;padding:3px;">Module</th><th style="text-align:left;padding:3px;">Hex</th><th style="text-align:left;padding:3px;">BMW Factory Description (.PRG)</th></tr></thead>
+          <tbody>
+            ${shown.map((d) => `<tr style="border-top:1px solid var(--border,#334155);">
+              <td style="padding:3px;"><code>${core.escapeHtml(d.m)}</code></td>
+              <td style="padding:3px;"><code>0x${core.escapeHtml(d.c)}</code></td>
+              <td style="padding:3px;">${core.escapeHtml(d.t)}</td>
+            </tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    if (rdyBtn) rdyBtn.addEventListener("click", renderReadiness);
+    if (ffBtn) ffBtn.addEventListener("click", renderFreezeFrame);
+    if (dtcModSel) dtcModSel.addEventListener("change", renderDtcSearch);
+    if (dtcQueryInput) dtcQueryInput.addEventListener("input", renderDtcSearch);
+
+    renderReadiness();
+    renderFreezeFrame();
+    renderDtcSearch();
+  }
+
   function boot() {
     const core = getCore();
     if (!core) return;
@@ -407,6 +519,7 @@
     initTopologyPanel(core);
     initWorkshopRefPanel(core);
     initCodingStudio(core);
+    initPrgDecodersPanel(core);
   }
 
   if (document.readyState === "loading") {

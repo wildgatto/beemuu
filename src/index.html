@@ -543,6 +543,62 @@
             <div id="ista-vo-out"></div>
           </div>
         </div>
+
+        <!-- Card 4: Official BMW .PRG DTC Explorer, MS45.0 Freeze-Frame & OBD Readiness Decoder -->
+        <div class="card" style="padding:14px;border:1px solid var(--border,#334155);border-radius:8px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">4. E85 Factory .PRG Decoders — 9-Module DTC Lookup, MS45.0 Freeze-Frame &amp; OBD Readiness</h3>
+              <span class="muted">Extracted from official BMW EDIABAS .PRG files (810 DTCs across 9 modules, 248 MS45.0 FUMWELTTEXTE channels, 328 FUMWELTMATRIX mappings, STATUS_READINESS 21 05).</span>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:12px;">
+            <!-- Sub-panel A: MS45.0 OBD Readiness (21 05) Decoder -->
+            <div style="padding:10px;border:1px solid var(--border,#334155);border-radius:6px;">
+              <strong>MS45.0 OBD Readiness Decoder (<code>21 05</code> / Mode 01 PID <code>01</code>)</strong>
+              <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+                <input id="ista-rdy-hex" type="text" value="61 05 00 07 6D 00" style="flex:1;min-width:170px;font-family:monospace;" aria-label="Readiness hex bytes" />
+                <button id="ista-rdy-decode" class="btn btn-small btn-primary" type="button">Decode Readiness</button>
+              </div>
+              <div id="ista-rdy-out" style="margin-top:8px;"></div>
+            </div>
+
+            <!-- Sub-panel B: MS45.0 Environmental Freeze-Frame Decoder (FUMWELTMATRIX) -->
+            <div style="padding:10px;border:1px solid var(--border,#334155);border-radius:6px;">
+              <strong>MS45.0 Freeze-Frame Decoder (<code>FUMWELTMATRIX</code> / <code>21 0A</code>)</strong>
+              <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+                <input id="ista-ff-dtc" type="text" value="2718" size="8" style="font-family:monospace;" aria-label="MS45 DTC hex" placeholder="DTC (2718)" />
+                <input id="ista-ff-hex" type="text" value="19 82 55 7A" style="flex:1;min-width:140px;font-family:monospace;" aria-label="Freeze-frame 4 bytes" placeholder="4 UW bytes hex" />
+                <button id="ista-ff-decode" class="btn btn-small btn-primary" type="button">Decode Freeze</button>
+              </div>
+              <div id="ista-ff-out" style="margin-top:8px;"></div>
+            </div>
+          </div>
+
+          <!-- Sub-panel C: 9-Module E85 Factory DTC Search -->
+          <div style="border-top:1px solid var(--border,#334155);padding-top:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
+              <strong>9-Module E85 Factory DTC Dictionary (KWP 16-bit + DS2 8-bit)</strong>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <select id="ista-dtc-mod" aria-label="E85 Module filter">
+                  <option value="ALL" selected>All 9 E85 Modules (810)</option>
+                  <option value="DME">DME MS45.0 (0x12)</option>
+                  <option value="EGS">EGS 5HP19 (0x32)</option>
+                  <option value="DSC">DSC MK60 (0x29)</option>
+                  <option value="EPS">EPS Steering (0x30)</option>
+                  <option value="EWS">EWS3 (0x44)</option>
+                  <option value="GM5">GM5 / ZKE3 (0x00)</option>
+                  <option value="KOMBI">KOMBI85 (0x80)</option>
+                  <option value="CVM">CVM IV Soft Top (0x9C)</option>
+                  <option value="IHKA">IHKA85 Climate (0x5B)</option>
+                </select>
+                <input id="ista-dtc-q" type="search" placeholder="Search hex code or text (e.g. 2718, VANOS, B4)..." size="30" />
+              </div>
+            </div>
+            <div id="ista-dtc-out" style="max-height:240px;overflow-y:auto;"></div>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1735,6 +1791,7 @@
   <script src="js/pro_tuning_core.js"></script>
   <script src="js/pro_tuning_ui.js"></script>
   <script src="js/ista_parity_core.js"></script>
+  <script src="js/e85_prg_decoders.js"></script>
   <script src="js/ista_parity_ui.js"></script>
   <script src="js/help_ui.js"></script>
   <script src="js/maps_ui.js"></script>
