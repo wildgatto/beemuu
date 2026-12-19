@@ -548,8 +548,8 @@
         <div class="card" style="padding:14px;border:1px solid var(--border,#334155);border-radius:8px;margin-bottom:14px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             <div>
-              <h3 style="margin:0;">4. E85 Factory .PRG Decoders — 9-Module DTC Lookup, MS45.0 Freeze-Frame &amp; OBD Readiness</h3>
-              <span class="muted">Extracted from official BMW EDIABAS .PRG files (810 DTCs across 9 modules, 248 MS45.0 FUMWELTTEXTE channels, 328 FUMWELTMATRIX mappings, STATUS_READINESS 21 05).</span>
+              <h3 style="margin:0;">4. E85 Factory .PRG Decoders — 19-Module DTC Lookup, MS45.0 Freeze-Frame &amp; OBD Readiness</h3>
+              <span class="muted">Extracted from 19 official BMW EDIABAS .PRG files (1,470 DTCs across powertrain, chassis, body, lighting &amp; airbag modules, 248 MS45.0 FUMWELTTEXTE channels, 328 FUMWELTMATRIX mappings, STATUS_READINESS 21 05).</span>
             </div>
           </div>
 
@@ -581,25 +581,84 @@
           <!-- Sub-panel C: 9-Module E85 Factory DTC Search -->
           <div style="border-top:1px solid var(--border,#334155);padding-top:10px;">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;">
-              <strong>9-Module E85 Factory DTC Dictionary (KWP 16-bit + DS2 8-bit)</strong>
+              <strong>19-Module E85 Factory DTC Dictionary (KWP / Byteflight / UDS + DS2 8-bit)</strong>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
                 <select id="ista-dtc-mod" aria-label="E85 Module filter">
-                  <option value="ALL" selected>All 9 E85 Modules (810)</option>
+                  <option value="ALL" selected>All 19 E85 Modules (1,470)</option>
                   <option value="DME">DME MS45.0 (0x12)</option>
                   <option value="EGS">EGS 5HP19 (0x32)</option>
                   <option value="DSC">DSC MK60 (0x29)</option>
                   <option value="EPS">EPS Steering (0x30)</option>
-                  <option value="EWS">EWS3 (0x44)</option>
-                  <option value="GM5">GM5 / ZKE3 (0x00)</option>
-                  <option value="KOMBI">KOMBI85 (0x80)</option>
+                  <option value="SIM85">SIM85 Airbag Master (0xA4)</option>
+                  <option value="SBSL85">SBSL85 B-Pillar Left (0xA6)</option>
+                  <option value="SBSR85">SBSR85 B-Pillar Right (0xA7)</option>
+                  <option value="LSZ">LSZ Light Center (0xD0)</option>
+                  <option value="LWS5">LWS5 Steering Angle (0x57)</option>
+                  <option value="RLS">RLS Rain/Light Sensor (0xE8)</option>
+                  <option value="PDC">PDC Park Control (0x60)</option>
+                  <option value="EWS">EWS3 Immobiliser (0x44)</option>
+                  <option value="GM5">GM5 / ZKE3 Body (0x00)</option>
+                  <option value="KOMBI">KOMBI85 Cluster (0x80)</option>
                   <option value="CVM">CVM IV Soft Top (0x9C)</option>
                   <option value="IHKA">IHKA85 Climate (0x5B)</option>
+                  <option value="RAD">Radio / Business CD (0x68)</option>
+                  <option value="DSP">DSP Audio Amplifier (0x6A)</option>
+                  <option value="DWA">DWA4 Anti-Theft Alarm</option>
                 </select>
                 <input id="ista-dtc-q" type="search" placeholder="Search hex code or text (e.g. 2718, VANOS, B4)..." size="30" />
               </div>
             </div>
             <div id="ista-dtc-out" style="max-height:240px;overflow-y:auto;"></div>
           </div>
+        </div>
+
+        <!-- Card 5: Live E85 DS2 Bus Scanner & .PRG Actuator / I/O Test Bench -->
+        <div class="card" style="padding:14px;border:1px solid var(--border,#334155);border-radius:8px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">5. Live E85 DS2 Bus Scanner (9600 8E1) &amp; .PRG Actuator Test Bench</h3>
+              <span class="muted">Scan, read &amp; clear faults across all 11 E85 K-Bus DS2 modules (5HP19 EGS, GM5, CVM IV, LSZ, KOMBI, EWS3, IHKA, LWS5, RLS, RAD, DSP) and trigger safe .PRG-verified actuator tests.</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+              <select id="ista-ds2-port" aria-label="DS2 serial port">
+                <option value="">E85 DS2 Simulator (Offline / Safe)</option>
+              </select>
+              <button id="ista-ds2-refresh-ports" class="btn btn-small" type="button">Refresh Ports</button>
+              <button id="ista-ds2-scan" class="btn btn-small btn-primary" type="button">Scan E85 DS2 Modules</button>
+            </div>
+          </div>
+          <p id="ista-ds2-status" class="muted" style="margin:4px 0 8px;">Select a disconnected K+DCAN port for live 9600 8E1 DS2 scanning, or leave on Simulator to test offline.</p>
+          <div id="ista-ds2-out" style="overflow-x:auto;margin-bottom:14px;"></div>
+
+          <div style="border-top:1px solid var(--border,#334155);padding-top:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <strong>.PRG-Verified Actuator / I/O Test Bench (MS45 KWP <code>0x30</code> &amp; DS2 <code>0x0C</code>/<code>0x30</code>)</strong>
+              <label style="display:flex;align-items:center;gap:6px;font-size:0.9em;">
+                <input id="ista-act-confirm" type="checkbox" />
+                I confirm Ignition ON, Engine OFF, and hands/tools clear
+              </label>
+            </div>
+            <p id="ista-act-log" class="muted" style="margin:4px 0 8px;"></p>
+            <div id="ista-act-list" style="overflow-x:auto;"></div>
+          </div>
+        </div>
+
+        <!-- Card 6: Offline IFH.TRC / EDIABAS Trace Analyzer -->
+        <div class="card" style="padding:14px;border:1px solid var(--border,#334155);border-radius:8px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div>
+              <h3 style="margin:0;">6. Offline IFH.TRC / EDIABAS Trace Analyzer</h3>
+              <span class="muted">Decode raw INPA / ISTA KWP2000 &amp; DS2 wire logs, verify checksums, identify all 19 E85 modules, and flag unmapped PIDs or routines.</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="ista-ifh-sample" class="btn btn-small" type="button">Load Sample E85 IFH.TRC</button>
+              <label class="btn btn-small">Import IFH.TRC <input id="ista-ifh-file" type="file" accept=".trc,.TRC,.txt,.log" hidden /></label>
+              <button id="ista-ifh-parse" class="btn btn-small btn-primary" type="button">Decode Trace</button>
+            </div>
+          </div>
+          <textarea id="ista-ifh-text" rows="5" style="width:100%;font-family:monospace;margin-bottom:8px;" placeholder="Paste EDIABAS IFH.TRC SEND:/RECV: hex lines here..."></textarea>
+          <p id="ista-ifh-summary" class="muted" style="margin:4px 0 8px;"></p>
+          <div id="ista-ifh-out" style="max-height:260px;overflow-y:auto;"></div>
         </div>
       </div>
     </section>
@@ -1794,6 +1853,7 @@
   <script src="js/pro_tuning_ui.js"></script>
   <script src="js/ista_parity_core.js"></script>
   <script src="js/e85_prg_decoders.js"></script>
+  <script src="js/e85_workshop_tools.js"></script>
   <script src="js/ista_parity_ui.js"></script>
   <script src="js/help_ui.js"></script>
   <script src="js/maps_ui.js"></script>

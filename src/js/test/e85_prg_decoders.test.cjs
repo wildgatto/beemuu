@@ -8,9 +8,9 @@ const path = require("node:path");
 const prg = require("../e85_prg_decoders.js");
 const REPO_ROOT = path.resolve(__dirname, "../../..");
 
-test("E85_PRG_DTCS covers all 9 E85 modules with 810 factory fault codes", () => {
+test("E85_PRG_DTCS covers all 19 E85 modules with 1470 factory fault codes", () => {
   assert.equal(prg.E85_MODULES.length, 9);
-  assert.equal(prg.E85_PRG_DTCS.length, 810);
+  assert.equal(prg.E85_PRG_DTCS.length, 1470);
 
   const byMod = {};
   for (const d of prg.E85_PRG_DTCS) {

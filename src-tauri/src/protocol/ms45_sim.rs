@@ -314,6 +314,8 @@ impl Ms45SimTransport {
                 vec![0x54]
             }
             // RoutineControl (31 sub hi lo)
+            // KWP2000 0x30 InputOutputControlByLocalIdentifier (ms450ds0.prg STEUERN_* actuators)
+            [0x30, local_id, ..] => vec![0x70, *local_id, 0x07],
             [0x31, sub, hi, lo] => vec![0x71, *sub, *hi, *lo],
             // SecurityAccess requestSeed
             [0x27, sub] if sub % 2 == 1 => {

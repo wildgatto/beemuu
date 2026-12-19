@@ -6,6 +6,11 @@
 //!   - KOMBI85 Cluster Gateway   — 0x80 (`kombi85.prg`)
 //!   - IHKA85 Automatic Climate  — 0x5B (`ihka85.prg`)
 //!   - CVM IV Convertible Top    — 0x9C (`cvm_iv.prg`)
+//!   - LSZ / ALSZ Light Center   — 0xD0 (`lsz_2.prg`)
+//!   - LWS5 Steering Angle       — 0x57 (`lws5_1b.prg`)
+//!   - RLS Rain/Light Sensor     — 0xE8 (`rls_ds2.prg`)
+//!   - Radio / Business CD       — 0x68 (`radio.prg`)
+//!   - DSP Audio Amplifier       — 0x6A (`dsp2.prg`)
 //!
 //! Wire format (BMW DS2):
 //!   `[addr, len, payload..., xor_checksum]`
@@ -14,6 +19,8 @@
 //! preceding bytes.
 
 use serde::Serialize;
+use std::io::{Read, Write};
+use std::time::{Duration, Instant};
 
 /// Metadata for one E85 DS2/K-Bus control unit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -32,6 +39,11 @@ pub const E85_DS2_MODULES: &[Ds2ModuleSpec] = &[
     Ds2ModuleSpec { address: 0x80, prefix: "KOMBI", name: "Instrument Cluster (KOMBI)", prg: "kombi85.prg" },
     Ds2ModuleSpec { address: 0x5B, prefix: "IHKA",  name: "Automatic Climate (IHKA85)", prg: "ihka85.prg" },
     Ds2ModuleSpec { address: 0x9C, prefix: "CVM",   name: "Convertible Soft Top (CVM)", prg: "cvm_iv.prg" },
+    Ds2ModuleSpec { address: 0xD0, prefix: "LSZ",   name: "Light Switch Center (LSZ)",  prg: "lsz_2.prg" },
+    Ds2ModuleSpec { address: 0x57, prefix: "LWS5",  name: "Steering Angle Sensor",      prg: "lws5_1b.prg" },
+    Ds2ModuleSpec { address: 0xE8, prefix: "RLS",   name: "Rain / Light Sensor (RLS)",  prg: "rls_ds2.prg" },
+    Ds2ModuleSpec { address: 0x68, prefix: "RAD",   name: "Radio / Business CD",        prg: "radio.prg" },
+    Ds2ModuleSpec { address: 0x6A, prefix: "DSP",   name: "DSP Audio Amplifier",        prg: "dsp2.prg" },
 ];
 
 /// Standard DS2 positive-acknowledgement status byte (`0xA0`).
@@ -46,6 +58,20 @@ pub struct Ds2Dtc {
     pub text: String,
 }
 
+/// Result of probing one E85 DS2/K-Bus module during a bus scan.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Ds2ModuleScanEntry {
+    pub address: u8,
+    pub prefix: String,
+    pub name: String,
+    pub prg: String,
+    pub responding: bool,
+    pub ident_hex: String,
+    pub dtc_count: usize,
+    pub dtcs: Vec<Ds2Dtc>,
+    pub error: Option<String>,
+}
+
 /// Decoded DS2 response frame.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Ds2Frame {
@@ -56,6 +82,72 @@ pub struct Ds2Frame {
 /// Minimal raw-byte transport for 9600 8E1 DS2 links (real serial or simulator).
 pub trait Ds2Transport {
     fn exchange(&mut self, tx: &[u8]) -> Result<Vec<u8>, String>;
+}
+
+/// Real FTDI K+DCAN serial transport configured for native BMW DS2 (9600 baud, 8E1).
+pub struct SerialDs2Transport {
+    port: Box<dyn serialport::SerialPort>,
+    deadline: Duration,
+}
+
+impl SerialDs2Transport {
+    /// Open `port_name` (e.g. `/dev/ttyUSB0` or `COM3`) at 9600 baud 8E1 for DS2.
+    pub fn open(port_name: &str) -> Result<Self, String> {
+        let port = serialport::new(port_name, 9600)
+            .data_bits(serialport::DataBits::Eight)
+            .parity(serialport::Parity::Even)
+            .stop_bits(serialport::StopBits::One)
+            .timeout(Duration::from_millis(80))
+            .open()
+            .map_err(|e| format!("Failed to open DS2 serial port '{port_name}' at 9600 8E1: {e}"))?;
+        Ok(Self {
+            port,
+            deadline: Duration::from_millis(750),
+        })
+    }
+}
+
+impl Ds2Transport for SerialDs2Transport {
+    fn exchange(&mut self, tx: &[u8]) -> Result<Vec<u8>, String> {
+        let _ = self.port.clear(serialport::ClearBuffer::Input);
+        self.port
+            .write_all(tx)
+            .map_err(|e| format!("DS2 serial write failed: {e}"))?;
+        self.port
+            .flush()
+            .map_err(|e| format!("DS2 serial flush failed: {e}"))?;
+
+        let mut buf = Vec::with_capacity(64);
+        let mut tmp = [0u8; 64];
+        let start = Instant::now();
+        while start.elapsed() < self.deadline {
+            match self.port.read(&mut tmp) {
+                Ok(n) if n > 0 => {
+                    buf.extend_from_slice(&tmp[..n]);
+                    let resp = strip_echo(tx, &buf);
+                    if resp.len() >= 2 {
+                        let expected_len = resp[1] as usize;
+                        if expected_len >= 4 && resp.len() >= expected_len {
+                            return Ok(buf);
+                        }
+                    }
+                }
+                Ok(_) => {}
+                Err(e) if e.kind() == std::io::ErrorKind::TimedOut => {
+                    let resp = strip_echo(tx, &buf);
+                    if resp.len() >= 4 && resp.len() >= resp[1] as usize {
+                        return Ok(buf);
+                    }
+                }
+                Err(e) => return Err(format!("DS2 serial read failed: {e}")),
+            }
+        }
+        if buf.is_empty() || strip_echo(tx, &buf).is_empty() {
+            Err("DS2 timeout waiting for module response".to_string())
+        } else {
+            Ok(buf)
+        }
+    }
 }
 
 /// Compute the BMW DS2 XOR checksum over `bytes`.
@@ -202,11 +294,78 @@ pub fn read_status(t: &mut dyn Ds2Transport, addr: u8, sub_id: u8) -> Result<Vec
     Ok(payload[1..].to_vec())
 }
 
-/// In-memory virtual E85 Z4 DS2 bus simulating all 6 DS2/K-Bus modules
+/// Execute a `.PRG`-verified DS2 actuator / I/O test command (e.g. `0x0C ...` or `0x30`).
+pub fn run_actuator(t: &mut dyn Ds2Transport, addr: u8, cmd: &[u8]) -> Result<Vec<u8>, String> {
+    let payload = send_command(t, addr, cmd)?;
+    if payload.first() != Some(&DS2_ACK) {
+        return Err(format!("DS2 actuator rejected: {:02X?}", payload));
+    }
+    Ok(payload[1..].to_vec())
+}
+
+/// Probe all 11 E85 Z4 DS2/K-Bus modules: read ident + stored faults.
+pub fn scan_e85_bus(t: &mut dyn Ds2Transport) -> Vec<Ds2ModuleScanEntry> {
+    let mut results = Vec::with_capacity(E85_DS2_MODULES.len());
+    for m in E85_DS2_MODULES {
+        match read_ident(t, m.address) {
+            Ok(ident) => {
+                let ident_hex = ident
+                    .iter()
+                    .map(|b| format!("{b:02X}"))
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                match read_dtcs(t, m.address) {
+                    Ok(dtcs) => results.push(Ds2ModuleScanEntry {
+                        address: m.address,
+                        prefix: m.prefix.to_string(),
+                        name: m.name.to_string(),
+                        prg: m.prg.to_string(),
+                        responding: true,
+                        ident_hex,
+                        dtc_count: dtcs.len(),
+                        dtcs,
+                        error: None,
+                    }),
+                    Err(e) => results.push(Ds2ModuleScanEntry {
+                        address: m.address,
+                        prefix: m.prefix.to_string(),
+                        name: m.name.to_string(),
+                        prg: m.prg.to_string(),
+                        responding: true,
+                        ident_hex,
+                        dtc_count: 0,
+                        dtcs: Vec::new(),
+                        error: Some(e),
+                    }),
+                }
+            }
+            Err(e) => results.push(Ds2ModuleScanEntry {
+                address: m.address,
+                prefix: m.prefix.to_string(),
+                name: m.name.to_string(),
+                prg: m.prg.to_string(),
+                responding: false,
+                ident_hex: String::new(),
+                dtc_count: 0,
+                dtcs: Vec::new(),
+                error: Some(e),
+            }),
+        }
+    }
+    results
+}
+
+/// In-memory virtual E85 Z4 DS2 bus simulating all 11 DS2/K-Bus modules
 /// (with realistic half-duplex K-Line echo) for offline testing.
 pub struct SimDs2Bus {
     pub echo: bool,
     dtcs: std::collections::HashMap<u8, Vec<(u8, u8)>>,
+}
+
+impl Default for SimDs2Bus {
+    fn default() -> Self {
+        Self::e85_z4_default()
+    }
 }
 
 impl SimDs2Bus {
@@ -218,6 +377,11 @@ impl SimDs2Bus {
         dtcs.insert(0x80, vec![]);
         dtcs.insert(0x5B, vec![]);
         dtcs.insert(0x9C, vec![(0x01, 0x21)]); // CVM IV: Codierdatensatz ungueltig
+        dtcs.insert(0xD0, vec![(0x14, 0x20)]); // LSZ: Lamp check sample
+        dtcs.insert(0x57, vec![]);
+        dtcs.insert(0xE8, vec![]);
+        dtcs.insert(0x68, vec![]);
+        dtcs.insert(0x6A, vec![]);
         Self { echo: true, dtcs }
     }
 }
@@ -251,6 +415,7 @@ impl Ds2Transport for SimDs2Bus {
                 vec![DS2_ACK]
             }
             [0x0B, sub] => vec![DS2_ACK, *sub, 0x42, 0x10],
+            [0x0C, ..] | [0x30] => vec![DS2_ACK, 0x00],
             _ => vec![0xA2], // DS2 invalid command
         };
         let resp_frame = build_frame(req.address, &resp_payload)?;
@@ -285,10 +450,15 @@ mod tests {
     }
 
     #[test]
-    fn sim_ds2_bus_reads_and_clears_dtcs_with_echo_stripping() {
+    fn sim_ds2_bus_reads_clears_scans_and_runs_actuators() {
         let mut bus = SimDs2Bus::e85_z4_default();
         let ident = read_ident(&mut bus, 0x32).unwrap();
         assert!(String::from_utf8_lossy(&ident).contains("EGS"));
+
+        let scan = scan_e85_bus(&mut bus);
+        assert_eq!(scan.len(), 11);
+        assert!(scan.iter().all(|m| m.responding));
+        assert_eq!(scan.iter().find(|m| m.prefix == "LSZ").unwrap().dtc_count, 1);
 
         let dtcs = read_dtcs(&mut bus, 0x32).unwrap();
         assert_eq!(dtcs.len(), 1);
@@ -300,5 +470,10 @@ mod tests {
 
         let status = read_status(&mut bus, 0x5B, 0x03).unwrap();
         assert_eq!(status, vec![0x03, 0x42, 0x10]);
+
+        let act = run_actuator(&mut bus, 0x80, &[0x30]).unwrap();
+        assert_eq!(act, vec![0x00]);
+        let lsz_act = run_actuator(&mut bus, 0xD0, &[0x0C, 0x00, 0x01]).unwrap();
+        assert_eq!(lsz_act, vec![0x00]);
     }
 }

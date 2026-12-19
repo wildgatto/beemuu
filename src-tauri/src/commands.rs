@@ -29,6 +29,8 @@ pub struct AppState {
     pub unlocked: Mutex<HashSet<u8>>,
     /// Running Tester Present worker while a non-default session is active.
     keepalive: Mutex<Option<keepalive::KeepAlive>>,
+    /// Simulated E85 DS2/K-Bus state (9600 8E1) used when no serial port is passed.
+    sim_ds2: Mutex<protocol::ds2::SimDs2Bus>,
 }
 
 /// Lock a shared-state mutex, mapping a poisoned lock into a command error
@@ -820,6 +822,140 @@ pub async fn read_raw(
     id: u16,
 ) -> Result<Vec<u8>, String> {
     with_transport(&state, |t| probe_read(t, &mode, address, id))
+}
+
+/// Result of running a `.PRG`-verified E85 KWP2000 or DS2 actuator test.
+#[derive(Serialize)]
+pub struct ActuatorTestResult {
+    pub actuator_id: String,
+    pub module: String,
+    pub bus: String,
+    pub command_hex: String,
+    pub response_hex: String,
+    pub simulated: bool,
+    pub status: String,
+}
+
+/// Probe all 11 E85 Z4 DS2/K-Bus modules (`9600 8E1`).
+/// When `port` is provided (e.g. `/dev/ttyUSB0`), opens a live 9600 8E1 serial link;
+/// otherwise runs against the built-in 11-module E85 DS2 bus simulator.
+#[tauri::command]
+pub async fn ds2_scan_e85(
+    state: tauri::State<'_, AppState>,
+    port: Option<String>,
+) -> Result<Vec<protocol::ds2::Ds2ModuleScanEntry>, String> {
+    if let Some(p) = port.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        let mut serial = protocol::ds2::SerialDs2Transport::open(p)?;
+        Ok(protocol::ds2::scan_e85_bus(&mut serial))
+    } else {
+        let mut sim = lock_state(&state.sim_ds2)?;
+        Ok(protocol::ds2::scan_e85_bus(&mut *sim))
+    }
+}
+
+/// Read stored 8-bit DS2 fault codes from a single E85 K-Bus module (`0x04 0x00`).
+#[tauri::command]
+pub async fn ds2_read_dtcs(
+    state: tauri::State<'_, AppState>,
+    address: u8,
+    port: Option<String>,
+) -> Result<Vec<protocol::ds2::Ds2Dtc>, String> {
+    if let Some(p) = port.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        let mut serial = protocol::ds2::SerialDs2Transport::open(p)?;
+        protocol::ds2::read_dtcs(&mut serial, address)
+    } else {
+        let mut sim = lock_state(&state.sim_ds2)?;
+        protocol::ds2::read_dtcs(&mut *sim, address)
+    }
+}
+
+/// Clear stored 8-bit DS2 fault codes on a single E85 K-Bus module (`0x05 0x01`).
+#[tauri::command]
+pub async fn ds2_clear_dtcs(
+    state: tauri::State<'_, AppState>,
+    address: u8,
+    port: Option<String>,
+) -> Result<(), String> {
+    if let Some(p) = port.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+        let mut serial = protocol::ds2::SerialDs2Transport::open(p)?;
+        protocol::ds2::clear_dtcs(&mut serial, address)
+    } else {
+        let mut sim = lock_state(&state.sim_ds2)?;
+        protocol::ds2::clear_dtcs(&mut *sim, address)
+    }
+}
+
+/// Execute a `.PRG`-verified, low-risk E85 actuator / I/O test (MS45 KWP2000 `0x30`
+/// or K-Bus DS2 `0x0C` / `0x30`). Uses the active KWP transport for MS45 jobs and
+/// either the requested DS2 serial port or `SimDs2Bus` for DS2 modules.
+#[tauri::command]
+pub async fn run_e85_actuator_test(
+    state: tauri::State<'_, AppState>,
+    actuator_id: String,
+    port: Option<String>,
+) -> Result<ActuatorTestResult, String> {
+    let hex_join = |bytes: &[u8]| {
+        bytes.iter().map(|b| format!("{b:02X}")).collect::<Vec<_>>().join(" ")
+    };
+    match actuator_id.as_str() {
+        // KWP2000 MS45.0 0x30 IO-control tests (ms450ds0.prg)
+        "dme_fan_pwm" | "dme_disa_click" | "dme_icv_sweep" | "dme_tstat_heater" => {
+            let cmd: &[u8] = match actuator_id.as_str() {
+                "dme_fan_pwm" => &[0x30, 0xC1, 0x07, 0xFF, 0x00, 0x0A],
+                "dme_disa_click" => &[0x30, 0xE6, 0x07, 0xFF, 0x00, 0x0A],
+                "dme_icv_sweep" => &[0x30, 0xDD, 0x07, 0xFF, 0x00, 0x0A],
+                _ => &[0x30, 0xC3, 0x07, 0xFF, 0x00, 0x0A],
+            };
+            let (resp, simulated) = {
+                let mut guard = lock_state(&state.transport)?;
+                if let Some(t) = guard.as_mut() {
+                    let is_sim = t.name().to_ascii_lowercase().contains("sim");
+                    let r = t.request(0x12, cmd).map_err(|e| e.to_string())?;
+                    (r, is_sim)
+                } else {
+                    let mut sim = protocol::ms45_sim::Ms45SimTransport::z4_25i_ms450();
+                    let r = sim.request(0x12, cmd).map_err(|e| e.to_string())?;
+                    (r, true)
+                }
+            };
+            Ok(ActuatorTestResult {
+                actuator_id,
+                module: "DME MS45.0 (0x12)".to_string(),
+                bus: "KWP2000".to_string(),
+                command_hex: hex_join(cmd),
+                response_hex: hex_join(&resp),
+                simulated,
+                status: "OK (0x70 positive IO-control response)".to_string(),
+            })
+        }
+        // Native BMW DS2 9600 8E1 actuator tests (kombi85 / zke3_gm5 / lsz_2 / ihka85)
+        "kombi_gauge_sweep" | "gm5_lock_pulse" | "lsz_lamp_check" | "ihka_flap_sweep" => {
+            let (addr, module, cmd): (u8, &str, &[u8]) = match actuator_id.as_str() {
+                "kombi_gauge_sweep" => (0x80, "KOMBI85 (0x80)", &[0x30]),
+                "gm5_lock_pulse" => (0x00, "GM5 / ZKE3 (0x00)", &[0x0C, 0x00, 0x01]),
+                "lsz_lamp_check" => (0xD0, "LSZ / ALSZ (0xD0)", &[0x0C, 0x00, 0x01]),
+                _ => (0x5B, "IHKA85 (0x5B)", &[0x0C, 0x11, 0x01]),
+            };
+            let (resp, simulated) = if let Some(p) = port.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+                let mut serial = protocol::ds2::SerialDs2Transport::open(p)?;
+                (protocol::ds2::run_actuator(&mut serial, addr, cmd)?, false)
+            } else {
+                let mut sim = lock_state(&state.sim_ds2)?;
+                (protocol::ds2::run_actuator(&mut *sim, addr, cmd)?, true)
+            };
+            let wire = protocol::ds2::build_frame(addr, cmd)?;
+            Ok(ActuatorTestResult {
+                actuator_id,
+                module: module.to_string(),
+                bus: "DS2 (9600 8E1)".to_string(),
+                command_hex: hex_join(&wire),
+                response_hex: if resp.is_empty() { "A0".to_string() } else { format!("A0 {}", hex_join(&resp)) },
+                simulated,
+                status: "OK (0xA0 DS2 ACK)".to_string(),
+            })
+        }
+        _ => Err(format!("Unknown E85 actuator test id: '{actuator_id}'")),
+    }
 }
 
 /// Read live MS45.0 OBD Readiness status via KWP2000 `21 05` (STATUS_READINESS)

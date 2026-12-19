@@ -131,9 +131,51 @@ pub const E85_MODULES: &[E85ModuleDef] = &[
     E85ModuleDef {
         address: 0xA4,
         name: "MRS",
-        description: "Multiple Restraint / SIM Safety & Airbag System",
+        description: "Multiple Restraint / SIM85 Safety & Airbag Master",
         bus: E85Bus::KBusBody,
-        notes: "Crash sensors, seat occupancy mat, and airbag fault memory.",
+        notes: "Central byteflight airbag gateway (sim85.prg).",
+    },
+    E85ModuleDef {
+        address: 0xA6,
+        name: "SBSL",
+        description: "B-Pillar Airbag Satellite Left (SBSL85)",
+        bus: E85Bus::KBusBody,
+        notes: "Left side-impact / rollover byteflight satellite (sbsl85.prg).",
+    },
+    E85ModuleDef {
+        address: 0xA7,
+        name: "SBSR",
+        description: "B-Pillar Airbag Satellite Right (SBSR85)",
+        bus: E85Bus::KBusBody,
+        notes: "Right side-impact / rollover byteflight satellite (sbsr85.prg).",
+    },
+    E85ModuleDef {
+        address: 0xD0,
+        name: "LSZ",
+        description: "Light Switch Center (ALSZ / LCM)",
+        bus: E85Bus::KBusBody,
+        notes: "Headlights, xenon, brake/turn lamps, bulb diagnostics (lsz_2.prg).",
+    },
+    E85ModuleDef {
+        address: 0x57,
+        name: "LWS5",
+        description: "Steering Angle Sensor (LWS5)",
+        bus: E85Bus::KBusBody,
+        notes: "Steering angle zero-point calibration for DSC (lws5_1b.prg).",
+    },
+    E85ModuleDef {
+        address: 0xE8,
+        name: "RLS",
+        description: "Rain / Light Sensor (RLS)",
+        bus: E85Bus::KBusBody,
+        notes: "Windshield rain & automatic headlight sensor (rls_ds2.prg).",
+    },
+    E85ModuleDef {
+        address: 0x6A,
+        name: "DSP",
+        description: "DSP Audio Amplifier (HiFi / Carver)",
+        bus: E85Bus::KBusBody,
+        notes: "Optional E85 DSP audio amplifier (dsp2.prg).",
     },
 ];
 
@@ -265,6 +307,27 @@ const E85_RT_CVM_SWITCHES: &[ModuleRoutine] = &[ModuleRoutine {
 }];
 
 /// E85 Z4 service-function definitions populated from official BMW `.PRG` files.
+const E85_RT_LSZ_LAMP: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0xD0,
+    routine: 0x0C00, // lsz_2.prg: STEUERN_IO (DS2 D0 06 0C 00 ...)
+    module_label: "LSZ",
+}];
+const E85_RT_LWS5_ZERO: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x57,
+    routine: 0x0C01, // lws5_1b.prg: ABGLEICH_SCHREIBEN (DS2 57 ...)
+    module_label: "LWS5",
+}];
+const E85_RT_RLS_INIT: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0xE8,
+    routine: 0x0C02, // rls_ds2.prg: INITIALISIERUNG (DS2 E8 ...)
+    module_label: "RLS",
+}];
+const E85_RT_PDC_TEST: &[ModuleRoutine] = &[ModuleRoutine {
+    target: 0x60,
+    routine: 0x3101, // pdc_01.prg: STEUERN_SENSORTEST (0xD673)
+    module_label: "PDC",
+}];
+
 pub const E85_SERVICE_FUNCTIONS: &[ServiceFunction] = &[
     ServiceFunction {
         id: "e85_dme_vanos_adapt",
@@ -453,6 +516,38 @@ pub const E85_SERVICE_FUNCTIONS: &[ServiceFunction] = &[
         risk: "low",
         verified: true,
     },
+    ServiceFunction {
+        id: "e85_lsz_lamp_test",
+        label: "E85 LSZ: Exterior Lamp & Bulb Output Test",
+        description: "Cycles headlight, brake, and turn-signal outputs on the Light Switch Center [lsz_2.prg: STEUERN_IO, DS2 D0 06 0C 00].",
+        routines: E85_RT_LSZ_LAMP,
+        risk: "low",
+        verified: true,
+    },
+    ServiceFunction {
+        id: "e85_lws5_zero_cal",
+        label: "E85 LWS5: Steering Angle Sensor Zeroing",
+        description: "Writes centered straight-ahead offset to the LWS5 steering angle sensor after alignment [lws5_1b.prg: ABGLEICH_SCHREIBEN, DS2 57].",
+        routines: E85_RT_LWS5_ZERO,
+        risk: "high",
+        verified: false,
+    },
+    ServiceFunction {
+        id: "e85_rls_reinit",
+        label: "E85 RLS: Rain & Light Sensor Re-Initialization",
+        description: "Re-calibrates optical rain/light sensor baseline to windshield glass [rls_ds2.prg: INITIALISIERUNG, DS2 E8].",
+        routines: E85_RT_RLS_INIT,
+        risk: "low",
+        verified: true,
+    },
+    ServiceFunction {
+        id: "e85_pdc_sensor_test",
+        label: "E85 PDC: Ultrasonic Sensor Self-Test",
+        description: "Triggers rear Park Distance Control transducer self-diagnosis [pdc_01.prg: STEUERN_SENSORTEST, 0xD673].",
+        routines: E85_RT_PDC_TEST,
+        risk: "low",
+        verified: true,
+    },
 ];
 
 /// Look up an E85 module definition by 8-bit diagnostic address.
@@ -481,7 +576,7 @@ mod tests {
 
     #[test]
     fn e85_service_functions_carry_prg_verified_ids_and_gate_high_risk() {
-        assert_eq!(E85_SERVICE_FUNCTIONS.len(), 23);
+        assert_eq!(E85_SERVICE_FUNCTIONS.len(), 27);
         let mut seen_ids = HashSet::new();
         for sf in E85_SERVICE_FUNCTIONS {
             assert!(seen_ids.insert(sf.id), "duplicate E85 service function id '{}'", sf.id);
@@ -514,6 +609,10 @@ mod tests {
         assert_eq!(e85_service_function_by_id("e85_kombi_sia_reset").unwrap().routines[0].routine, 0x0C12);
         assert_eq!(e85_service_function_by_id("e85_kombi_gauge_sweep").unwrap().routines[0].routine, 0x0030);
         assert_eq!(e85_service_function_by_id("e85_ihka_flap_cal").unwrap().routines[0].routine, 0x0C11);
+        assert_eq!(e85_service_function_by_id("e85_lsz_lamp_test").unwrap().routines[0].target, 0xD0);
+        assert_eq!(e85_service_function_by_id("e85_lws5_zero_cal").unwrap().routines[0].target, 0x57);
+        assert_eq!(e85_service_function_by_id("e85_rls_reinit").unwrap().routines[0].target, 0xE8);
+        assert_eq!(e85_service_function_by_id("e85_pdc_sensor_test").unwrap().routines[0].target, 0x60);
     }
 
     #[test]
