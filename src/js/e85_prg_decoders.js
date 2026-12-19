@@ -18,7 +18,7 @@
     { id: "DME",   addr: "0x12", prg: "ms450ds0.prg", name: "Siemens MS45.0 DME (M54)",   protocol: "KWP2000 16-bit" },
     { id: "EGS",   addr: "0x32", prg: "gs8604.prg",   name: "ZF 5HP19 EGS (GS8.60.4)",    protocol: "DS2 8-bit" },
     { id: "DSC",   addr: "0x29", prg: "dsc_mk60.prg", name: "MK60 DSC / ABS",             protocol: "KWP2000 16-bit" },
-    { id: "EPS",   addr: "0x30", prg: "eps_85_2.prg", name: "Electric Power Steering",    protocol: "KWP2000 16-bit" },
+    { id: "EPS",   addr: "0x37", prg: "eps_85_2.prg", name: "Electric Power Steering",    protocol: "KWP2000 16-bit" },
     { id: "EWS",   addr: "0x44", prg: "ews3.prg",     name: "EWS3 Immobiliser",           protocol: "DS2 8-bit" },
     { id: "GM5",   addr: "0x00", prg: "zke3_gm5.prg", name: "GM5 / ZKE3 Body Module",     protocol: "DS2 8-bit" },
     { id: "KOMBI", addr: "0x80", prg: "kombi85.prg",  name: "Instrument Cluster (KOMBI)", protocol: "DS2 8-bit" },

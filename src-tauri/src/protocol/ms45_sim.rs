@@ -175,7 +175,7 @@ impl Ms45SimTransport {
     }
 
     fn handle_request(&mut self, target: u8, payload: &[u8]) -> TResult<Vec<u8>> {
-        // Also answer E85 KWP2000 chassis modules DSC MK60 (0x29) and EPS (0x30)
+        // Also answer E85 KWP2000 chassis modules DSC MK60 (0x29) and EPS (0x37)
         // so the virtual 2005 Z4 simulator exercises multi-ECU E85 live data & scans.
         if target == 0x29 {
             let resp = match payload {
@@ -196,10 +196,10 @@ impl Ms45SimTransport {
             };
             return Ok(resp);
         }
-        if target == 0x30 {
+        if target == 0x37 {
             let resp = match payload {
                 [0x3E, ..] => vec![0x7E, 0x00],
-                [0x1A, 0x80] => b"\x5A\x80EPS_85_2 E85 Z4 6774999".to_vec(),
+                [0x1A, 0x80] => b"\x5A\x80EPS_85_2 E85 Z4 6777246".to_vec(),
                 [0x18, 0x02, ..] => vec![0x58, 0x00],
                 [0x14, ..] => vec![0x54],
                 _ => vec![0x7F, *payload.first().unwrap_or(&0x00), 0x11],

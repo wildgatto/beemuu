@@ -11,6 +11,10 @@
 //!   - RLS Rain/Light Sensor     — 0xE8 (`rls_ds2.prg`)
 //!   - Radio / Business CD       — 0x68 (`radio.prg`)
 //!   - DSP Audio Amplifier       — 0x6A (`dsp2.prg`)
+//!   - Multifunction Wheel MFL2  — 0x50 (`mfl2.prg`)
+//!   - Seat Memory SM46_4        — 0x72 (`sm46_4.prg`)
+//!   - Telephone TELIBUS2        — 0xC8 (`telibus2.prg`)
+//!   - Center Console SZM46      — 0xF5 (`szm46.prg`)
 //!
 //! Wire format (BMW DS2):
 //!   `[addr, len, payload..., xor_checksum]`
@@ -44,6 +48,10 @@ pub const E85_DS2_MODULES: &[Ds2ModuleSpec] = &[
     Ds2ModuleSpec { address: 0xE8, prefix: "RLS",   name: "Rain / Light Sensor (RLS)",  prg: "rls_ds2.prg" },
     Ds2ModuleSpec { address: 0x68, prefix: "RAD",   name: "Radio / Business CD",        prg: "radio.prg" },
     Ds2ModuleSpec { address: 0x6A, prefix: "DSP",   name: "DSP Audio Amplifier",        prg: "dsp2.prg" },
+    Ds2ModuleSpec { address: 0x50, prefix: "MFL",   name: "Multifunction Steering (MFL2)", prg: "mfl2.prg" },
+    Ds2ModuleSpec { address: 0x72, prefix: "SM",    name: "Seat Memory (SM46_4)",       prg: "sm46_4.prg" },
+    Ds2ModuleSpec { address: 0xC8, prefix: "TEL",   name: "Telephone / Bluetooth (TEL)",prg: "telibus2.prg" },
+    Ds2ModuleSpec { address: 0xF5, prefix: "SZM",   name: "Center Console Switch (SZM)",prg: "szm46.prg" },
 ];
 
 /// Standard DS2 positive-acknowledgement status byte (`0xA0`).
@@ -355,7 +363,7 @@ pub fn scan_e85_bus(t: &mut dyn Ds2Transport) -> Vec<Ds2ModuleScanEntry> {
     results
 }
 
-/// In-memory virtual E85 Z4 DS2 bus simulating all 11 DS2/K-Bus modules
+/// In-memory virtual E85 Z4 DS2 bus simulating all 15 DS2/K-Bus modules
 /// (with realistic half-duplex K-Line echo) for offline testing.
 pub struct SimDs2Bus {
     pub echo: bool,
@@ -382,6 +390,10 @@ impl SimDs2Bus {
         dtcs.insert(0xE8, vec![]);
         dtcs.insert(0x68, vec![]);
         dtcs.insert(0x6A, vec![]);
+        dtcs.insert(0x50, vec![]);
+        dtcs.insert(0x72, vec![]);
+        dtcs.insert(0xC8, vec![]);
+        dtcs.insert(0xF5, vec![]);
         Self { echo: true, dtcs }
     }
 }
@@ -456,7 +468,7 @@ mod tests {
         assert!(String::from_utf8_lossy(&ident).contains("EGS"));
 
         let scan = scan_e85_bus(&mut bus);
-        assert_eq!(scan.len(), 11);
+        assert_eq!(scan.len(), 15);
         assert!(scan.iter().all(|m| m.responding));
         assert_eq!(scan.iter().find(|m| m.prefix == "LSZ").unwrap().dtc_count, 1);
 

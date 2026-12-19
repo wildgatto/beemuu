@@ -89,7 +89,7 @@
     { id: "DME", addr: "0x12", bus: "K-Line Powertrain", name: "Siemens MS45.0", desc: "M54B25 Engine Control (DME)", col: 0, row: 0 },
     { id: "EGS", addr: "0x18", bus: "K-Line Powertrain", name: "ZF 5HP19 EGS", desc: "Automatic Transmission Control", col: 1, row: 0 },
     { id: "DSC", addr: "0x29", bus: "K-Line Powertrain", name: "MK60 DSC / ABS", desc: "Dynamic Stability Control & SAS", col: 2, row: 0 },
-    { id: "EPS", addr: "0x30", bus: "K-Line Powertrain", name: "Column EPS", desc: "Electric Power Steering", col: 3, row: 0 },
+    { id: "EPS", addr: "0x37", bus: "K-Line Powertrain", name: "Column EPS", desc: "Electric Power Steering", col: 3, row: 0 },
     { id: "EWS", addr: "0x44", bus: "K-Line Powertrain", name: "EWS3 Immobiliser", desc: "Drive-Away Protection & Rolling Code", col: 4, row: 0 },
     // K-Bus Body (Gateway via KOMBI / GM5)
     { id: "GM5", addr: "0x00", bus: "K-Bus Body", name: "GM5 / ZKE", desc: "General Module 5 (Locks, Windows, Wipers)", col: 0, row: 1 },

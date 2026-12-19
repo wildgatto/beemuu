@@ -588,10 +588,10 @@
                   <option value="DME">DME MS45.0 (0x12)</option>
                   <option value="EGS">EGS 5HP19 (0x32)</option>
                   <option value="DSC">DSC MK60 (0x29)</option>
-                  <option value="EPS">EPS Steering (0x30)</option>
+                  <option value="EPS">EPS Steering (0x37)</option>
                   <option value="SIM85">SIM85 Airbag Master (0xA4)</option>
-                  <option value="SBSL85">SBSL85 B-Pillar Left (0xA6)</option>
-                  <option value="SBSR85">SBSR85 B-Pillar Right (0xA7)</option>
+                  <option value="SBSL85">SBSL85 B-Pillar Left (0xA1)</option>
+                  <option value="SBSR85">SBSR85 B-Pillar Right (0xA2)</option>
                   <option value="LSZ">LSZ Light Center (0xD0)</option>
                   <option value="LWS5">LWS5 Steering Angle (0x57)</option>
                   <option value="RLS">RLS Rain/Light Sensor (0xE8)</option>
@@ -617,7 +617,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
             <div>
               <h3 style="margin:0;">5. Live E85 DS2 Bus Scanner (9600 8E1) &amp; .PRG Actuator Test Bench</h3>
-              <span class="muted">Scan, read &amp; clear faults across all 11 E85 K-Bus DS2 modules (5HP19 EGS, GM5, CVM IV, LSZ, KOMBI, EWS3, IHKA, LWS5, RLS, RAD, DSP) and trigger safe .PRG-verified actuator tests.</span>
+              <span class="muted">Scan, read &amp; clear faults across all 15 E85 K-Bus DS2 modules (5HP19 EGS, GM5, CVM IV, LSZ, KOMBI, EWS3, IHKA, LWS5, RLS, RAD, DSP, MFL, SM, TEL, SZM) and trigger safe .PRG-verified actuator tests.</span>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
               <select id="ista-ds2-port" aria-label="DS2 serial port">
@@ -648,7 +648,7 @@
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
             <div>
               <h3 style="margin:0;">6. Offline IFH.TRC / EDIABAS Trace Analyzer</h3>
-              <span class="muted">Decode raw INPA / ISTA KWP2000 &amp; DS2 wire logs, verify checksums, identify all 19 E85 modules, and flag unmapped PIDs or routines.</span>
+              <span class="muted">Decode raw EDIABAS 7.3.0 (ISTA+ / INPA) KWP2000 &amp; DS2 IFH.TRC logs, verify checksums, identify all 23 live E85 modules, and flag unmapped PIDs or routines.</span>
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button id="ista-ifh-sample" class="btn btn-small" type="button">Load Sample E85 IFH.TRC</button>

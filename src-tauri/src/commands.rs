@@ -836,9 +836,9 @@ pub struct ActuatorTestResult {
     pub status: String,
 }
 
-/// Probe all 11 E85 Z4 DS2/K-Bus modules (`9600 8E1`).
+/// Probe all 15 E85 Z4 DS2/K-Bus modules (`9600 8E1`).
 /// When `port` is provided (e.g. `/dev/ttyUSB0`), opens a live 9600 8E1 serial link;
-/// otherwise runs against the built-in 11-module E85 DS2 bus simulator.
+/// otherwise runs against the built-in 15-module E85 DS2 bus simulator.
 #[tauri::command]
 pub async fn ds2_scan_e85(
     state: tauri::State<'_, AppState>,

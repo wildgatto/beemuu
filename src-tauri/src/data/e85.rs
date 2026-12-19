@@ -41,7 +41,7 @@ pub struct E85ModuleDef {
 ///
 /// Addresses follow standard BMW E46/E85 K-Line and K-Bus assignments
 /// (e.g., GM5 `0x00`, DME `0x12`, EGS `0x18` / DS2 `0x32`, DSC `0x29`,
-/// EPS `0x30`, EWS3 `0x44`, IHKA `0x5B`, KOMBI `0x80`, CVM IV `0x9C`,
+/// EPS `0x37`, EWS3 `0x44`, IHKA `0x5B`, KOMBI `0x80`, CVM IV `0x9C`,
 /// MRS/SIM `0xA4`).
 pub const E85_MODULES: &[E85ModuleDef] = &[
     E85ModuleDef {
@@ -66,11 +66,11 @@ pub const E85_MODULES: &[E85ModuleDef] = &[
         notes: "Hosts wheel speeds, yaw rate, and LWS/RPA routines (dsc_mk60.prg).",
     },
     E85ModuleDef {
-        address: 0x30,
+        address: 0x37,
         name: "EPS",
         description: "Electric Power Steering (E85 Z4 column EPS)",
         bus: E85Bus::KLinePowertrain,
-        notes: "Z4-specific electric steering rack (eps_85_2.prg).",
+        notes: "Z4-specific electric steering rack; verified on K-Line at 0x37 (eps_85_2.prg).",
     },
     E85ModuleDef {
         address: 0x00,
@@ -136,18 +136,60 @@ pub const E85_MODULES: &[E85ModuleDef] = &[
         notes: "Central byteflight airbag gateway (sim85.prg).",
     },
     E85ModuleDef {
-        address: 0xA6,
+        address: 0xA1,
         name: "SBSL",
         description: "B-Pillar Airbag Satellite Left (SBSL85)",
         bus: E85Bus::KBusBody,
-        notes: "Left side-impact / rollover byteflight satellite (sbsl85.prg).",
+        notes: "Left side-impact / rollover byteflight satellite; verified at 0xA1 (sbsl85.prg).",
     },
     E85ModuleDef {
-        address: 0xA7,
+        address: 0xA2,
         name: "SBSR",
         description: "B-Pillar Airbag Satellite Right (SBSR85)",
         bus: E85Bus::KBusBody,
-        notes: "Right side-impact / rollover byteflight satellite (sbsr85.prg).",
+        notes: "Right side-impact / rollover byteflight satellite; verified at 0xA2 (sbsr85.prg).",
+    },
+    E85ModuleDef {
+        address: 0xAD,
+        name: "STVL",
+        description: "Door Airbag Satellite Left (STVL85)",
+        bus: E85Bus::KBusBody,
+        notes: "Left front door byteflight satellite; verified at 0xAD (stvl85.prg).",
+    },
+    E85ModuleDef {
+        address: 0xAE,
+        name: "STVR",
+        description: "Door Airbag Satellite Right (STVR85)",
+        bus: E85Bus::KBusBody,
+        notes: "Right front door byteflight satellite; verified at 0xAE (stvr85.prg).",
+    },
+    E85ModuleDef {
+        address: 0x50,
+        name: "MFL",
+        description: "Multifunction Steering Wheel (MFL2)",
+        bus: E85Bus::KBusBody,
+        notes: "Steering wheel audio & cruise buttons on DS2 K-Bus (mfl2.prg).",
+    },
+    E85ModuleDef {
+        address: 0x72,
+        name: "SM",
+        description: "Seat Memory Module (SM46_4)",
+        bus: E85Bus::KBusBody,
+        notes: "Driver power seat memory controller on DS2 K-Bus (sm46_4.prg).",
+    },
+    E85ModuleDef {
+        address: 0xC8,
+        name: "TEL",
+        description: "Telephone / Bluetooth Module (TELIBUS2)",
+        bus: E85Bus::KBusBody,
+        notes: "ULF / Bluetooth hands-free module on DS2 K-Bus (telibus2.prg).",
+    },
+    E85ModuleDef {
+        address: 0xF5,
+        name: "SZM",
+        description: "Center Console Switch Center (SZM46)",
+        bus: E85Bus::KBusBody,
+        notes: "Seat heating, DSC, Sport, and top switches on DS2 K-Bus (szm46.prg).",
     },
     E85ModuleDef {
         address: 0xD0,
@@ -211,7 +253,7 @@ const E85_RT_EGS_ADAPT: &[ModuleRoutine] = &[ModuleRoutine {
     module_label: "EGS",
 }];
 const E85_RT_EPS_CAL: &[ModuleRoutine] = &[ModuleRoutine {
-    target: 0x30,
+    target: 0x37,
     routine: 0x1101, // eps_85_2.prg: STEUERGERAETE_RESET (B8 FF F1 02 11 01)
     module_label: "EPS",
 }];
@@ -625,7 +667,7 @@ mod tests {
         }
         assert_eq!(e85_module_by_address(0x12).unwrap().name, "DME");
         assert_eq!(e85_module_by_address(0x18).unwrap().name, "EGS");
-        assert_eq!(e85_module_by_address(0x30).unwrap().name, "EPS");
+        assert_eq!(e85_module_by_address(0x37).unwrap().name, "EPS");
         assert_eq!(e85_module_by_address(0x00).unwrap().name, "GM5");
         assert_eq!(e85_module_by_address(0x44).unwrap().name, "EWS");
         assert_eq!(e85_module_by_address(0x9C).unwrap().name, "CVM");

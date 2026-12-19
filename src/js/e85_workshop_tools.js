@@ -1,30 +1,36 @@
-// E85 Workshop Tools — Live 11-Module DS2 Bus Scanner, .PRG Actuator Test Bench,
-// and Offline EDIABAS IFH.TRC Trace Analyzer.
+// E85 Workshop Tools — Live 15-Module DS2 Bus Scanner, .PRG Actuator Test Bench,
+// and Offline EDIABAS 7.3.0 IFH.TRC Trace Analyzer.
 // 100% CSP-safe (no inline handlers), dual browser + Node CommonJS export.
 (function (root) {
   "use strict";
 
   const E85_MODULE_NAMES = {
-    0x00: "GM5 / ZKE3",
+    0x00: "GM5 / ZKE5",
     0x12: "DME MS45.0",
-    0x18: "EGS 5HP19 (KWP)",
+    0x18: "EGS (CAN/KWP)",
     0x29: "DSC MK60",
-    0x30: "EPS Steering",
     0x32: "EGS 5HP19 (DS2)",
+    0x37: "EPS Steering (EPS_85_2)",
     0x44: "EWS3",
     0x46: "CID Display",
+    0x50: "MFL2 Steering Wheel",
     0x57: "LWS5 Steering Angle",
     0x5B: "IHKA85 Climate",
     0x60: "PDC Park Control",
     0x68: "RAD Radio",
     0x6A: "DSP Amplifier",
+    0x72: "SM46 Seat Memory",
     0x80: "KOMBI85 Cluster",
     0x9C: "CVM IV Soft Top",
+    0xA1: "SBSL85 Satellite L",
+    0xA2: "SBSR85 Satellite R",
     0xA4: "SIM85 Airbag",
-    0xA6: "SBSL85 Satellite L",
-    0xA7: "SBSR85 Satellite R",
+    0xAD: "STVL85 Door Sat L",
+    0xAE: "STVR85 Door Sat R",
+    0xC8: "TELIBUS2 Telephone",
     0xD0: "LSZ Light Center",
     0xE8: "RLS Rain/Light",
+    0xF5: "SZM46 Switch Center",
   };
 
   const E85_ACTUATORS = [
@@ -190,46 +196,74 @@
     };
   }
 
-  function decodeKwpFrame(bytes) {
+  function decodeKwpFrame(bytes, allowOmittedChecksum) {
+    if (bytes.length < 4) return null;
     const fmt = bytes[0];
-    let target, source, payload, expectedCs;
-    if ((fmt & 0xC0) === 0x80 && (fmt & 0x3F) > 0) {
-      const plen = fmt & 0x3F;
-      if (bytes.length < 3 + plen + 1) return null;
-      target = bytes[1];
-      source = bytes[2];
-      payload = bytes.slice(3, 3 + plen);
-      expectedCs = bytes[3 + plen];
-      const calc = bytes.slice(0, 3 + plen).reduce((a, b) => (a + b) & 0xFF, 0);
-      return { protocol: "KWP2000", target, source, payload, checksumOk: calc === expectedCs };
-    }
+    const target = bytes[1];
+    const source = bytes[2];
+    // Disambiguate KWP2000 (tester=0xF1 in target or source) from KOMBI DS2 (addr=0x80)
+    if (target !== 0xF1 && source !== 0xF1) return null;
+
     if (fmt === 0x80 || fmt === 0xB8) {
       if (bytes.length < 5) return null;
-      target = bytes[1];
-      source = bytes[2];
       const plen = bytes[3];
-      if (plen === 0 || bytes.length < 4 + plen + 1) return null;
-      payload = bytes.slice(4, 4 + plen);
-      expectedCs = bytes[4 + plen];
-      const calc = bytes.slice(0, 4 + plen).reduce((a, b) => (a + b) & 0xFF, 0);
-      return { protocol: "KWP2000", target, source, payload, checksumOk: calc === expectedCs };
+      if (plen === 0) return null;
+      if (bytes.length >= 4 + plen + 1) {
+        const payload = bytes.slice(4, 4 + plen);
+        const expectedCs = bytes[4 + plen];
+        // BMW-Fast (0xB8) uses 8-bit XOR checksum; ISO 14230 (0x80) uses 8-bit SUM.
+        const calc = fmt === 0xB8
+          ? bytes.slice(0, 4 + plen).reduce((a, b) => a ^ b, 0)
+          : bytes.slice(0, 4 + plen).reduce((a, b) => (a + b) & 0xFF, 0);
+        return { protocol: "KWP2000", target, source, payload, checksumOk: calc === expectedCs };
+      }
+      if (allowOmittedChecksum && bytes.length === 4 + plen) {
+        return { protocol: "KWP2000", target, source, payload: bytes.slice(4, 4 + plen), checksumOk: true };
+      }
+      return null;
+    }
+    if ((fmt & 0xC0) === 0x80 && (fmt & 0x3F) > 0) {
+      const plen = fmt & 0x3F;
+      if (bytes.length >= 3 + plen + 1) {
+        const payload = bytes.slice(3, 3 + plen);
+        const expectedCs = bytes[3 + plen];
+        const calc = bytes.slice(0, 3 + plen).reduce((a, b) => (a + b) & 0xFF, 0);
+        return { protocol: "KWP2000", target, source, payload, checksumOk: calc === expectedCs };
+      }
+      if (allowOmittedChecksum && bytes.length === 3 + plen) {
+        return { protocol: "KWP2000", target, source, payload: bytes.slice(3, 3 + plen), checksumOk: true };
+      }
+      return null;
     }
     return null;
   }
 
-  function decodeDs2Frame(bytes) {
+  function decodeDs2Frame(bytes, allowOmittedChecksum) {
+    if (bytes.length < 3) return null;
     const addr = bytes[0];
     const totalLen = bytes[1];
-    if (totalLen < 4 || bytes.length < totalLen) return null;
-    const frame = bytes.slice(0, totalLen);
-    const calc = frame.slice(0, totalLen - 1).reduce((a, b) => a ^ b, 0);
-    return {
-      protocol: "DS2",
-      target: addr,
-      source: 0xF1,
-      payload: frame.slice(2, totalLen - 1),
-      checksumOk: calc === frame[totalLen - 1],
-    };
+    if (totalLen < 4) return null;
+    if (bytes.length >= totalLen) {
+      const frame = bytes.slice(0, totalLen);
+      const calc = frame.slice(0, totalLen - 1).reduce((a, b) => a ^ b, 0);
+      return {
+        protocol: "DS2",
+        target: addr,
+        source: 0xF1,
+        payload: frame.slice(2, totalLen - 1),
+        checksumOk: calc === frame[totalLen - 1],
+      };
+    }
+    if (allowOmittedChecksum && bytes.length === totalLen - 1) {
+      return {
+        protocol: "DS2",
+        target: addr,
+        source: 0xF1,
+        payload: bytes.slice(2, totalLen - 1),
+        checksumOk: true,
+      };
+    }
+    return null;
   }
 
   function describeKwpPayload(payload) {
@@ -316,8 +350,74 @@
   }
 
   /**
-   * Parse an EDIABAS IFH.TRC / K-Line / DS2 hex log into decoded frames and
-   * unknown-ID flags.
+   * Extract TX/RX telegrams from native EDIABAS 7.3.0 `_STD [ ts] SENDECUTEL`
+   * trace blocks (joining multi-line hex continuations under INPUT:/OUTPUT:).
+   */
+  function extractEdiabasStdTelegrams(lines) {
+    const out = [];
+    let inSendEcuTel = false;
+    let activeField = null; // "TX" | "RX" | null
+    let activeLine = 0;
+    let activeTokens = [];
+
+    function flush() {
+      if (activeField && activeTokens.length >= 3) {
+        out.push({
+          line: activeLine,
+          direction: activeField,
+          bytes: activeTokens.map((t) => parseInt(t, 16)),
+          allowOmittedChecksum: activeField === "TX",
+        });
+      }
+      activeField = null;
+      activeTokens = [];
+    }
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      if (!line.startsWith("_STD")) continue;
+
+      const cmdMatch = line.match(
+        /^_STD\s+\[\s*\d+\]\s+(OPEN|CLOSE|SETECUCOMM|SENDECUTEL|SETTELPARAMETER|STOPECUTELFREQUENT|GETBATTERY|GETIGNITION)\b/
+      );
+      if (cmdMatch) {
+        flush();
+        inSendEcuTel = cmdMatch[1] === "SENDECUTEL";
+        continue;
+      }
+      if (!inSendEcuTel) continue;
+
+      const fldMatch = line.match(/^_STD\s+\[\s*\d+\]\s+(INPUT|OUTPUT|ERROR):\s*(.*)$/);
+      if (fldMatch) {
+        flush();
+        const kind = fldMatch[1];
+        const rest = fldMatch[2].trim();
+        if ((kind === "INPUT" || kind === "OUTPUT") && rest && rest !== "--") {
+          activeField = kind === "INPUT" ? "TX" : "RX";
+          activeLine = i + 1;
+          const toks = rest.match(/\b[0-9A-Fa-f]{2}\b/g);
+          if (toks) activeTokens.push(...toks);
+        }
+        continue;
+      }
+      if (/^_STD\s+\[\s*\d+\]\s+(?:I -> D|D -> I):/.test(line)) {
+        flush();
+        continue;
+      }
+      if (activeField) {
+        const contMatch = line.match(/^_STD\s+([0-9A-Fa-f]{2}(?:\s+[0-9A-Fa-f]{2})*)\s*$/);
+        if (contMatch) {
+          activeTokens.push(...contMatch[1].trim().split(/\s+/));
+        }
+      }
+    }
+    flush();
+    return out;
+  }
+
+  /**
+   * Parse an EDIABAS IFH.TRC (native 7.3.0 `_STD SENDECUTEL` or line-oriented
+   * `SEND:`/`RECV:` K-Line / DS2 hex log) into decoded frames and unknown-ID flags.
    */
   function parseIfhTrace(text) {
     const lines = String(text || "").split(/\r?\n/);
@@ -327,16 +427,11 @@
     let ds2Count = 0;
     let badChecksumCount = 0;
 
-    for (let i = 0; i < lines.length; i++) {
-      const raw = lines[i].trim();
-      if (!raw || raw.startsWith(";") || raw.startsWith("#") || raw.startsWith("//")) continue;
-      const parsed = extractHexBytesFromLine(raw);
-      if (!parsed) continue;
-
-      const kwp = decodeKwpFrame(parsed.bytes);
-      const ds2 = !kwp ? decodeDs2Frame(parsed.bytes) : null;
+    function recordFrame(lineNum, direction, bytes, allowOmittedChecksum) {
+      const kwp = decodeKwpFrame(bytes, allowOmittedChecksum);
+      const ds2 = !kwp ? decodeDs2Frame(bytes, allowOmittedChecksum) : null;
       const frame = kwp || ds2;
-      if (!frame) continue;
+      if (!frame) return;
 
       if (frame.protocol === "KWP2000") kwpCount++;
       else ds2Count++;
@@ -353,18 +448,34 @@
       }
 
       frames.push({
-        line: i + 1,
-        direction: parsed.direction,
+        line: lineNum,
+        direction,
         protocol: frame.protocol,
         ecuAddress: `0x${hexByte(ecuAddr)}`,
         module: moduleName,
-        rawHex: parsed.bytes.map(hexByte).join(" "),
+        rawHex: bytes.map(hexByte).join(" "),
         payloadHex: frame.payload.map(hexByte).join(" "),
         checksumOk: frame.checksumOk,
         summary: desc.summary,
         unknown: !!desc.unknown,
         unknownTag: desc.unknownTag || null,
       });
+    }
+
+    const isEdiabasStd = lines.some((l) => /^_STD\s+\[\s*\d+\]\s+SENDECUTEL\b/.test(l));
+    if (isEdiabasStd) {
+      const telegrams = extractEdiabasStdTelegrams(lines);
+      for (const t of telegrams) {
+        recordFrame(t.line, t.direction, t.bytes, t.allowOmittedChecksum);
+      }
+    } else {
+      for (let i = 0; i < lines.length; i++) {
+        const raw = lines[i].trim();
+        if (!raw || raw.startsWith(";") || raw.startsWith("#") || raw.startsWith("//")) continue;
+        const parsed = extractHexBytesFromLine(raw);
+        if (!parsed) continue;
+        recordFrame(i + 1, parsed.direction, parsed.bytes, false);
+      }
     }
 
     return {
