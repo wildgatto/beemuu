@@ -71,6 +71,15 @@
     <button id="shell-palette-open" class="shell-search" type="button" aria-haspopup="dialog" aria-keyshortcuts="Control+K">
       <span class="shell-search-label">Search or jump to…</span><kbd>Ctrl</kbd><kbd>K</kbd>
     </button>
+    <span id="ista-kl-pill" class="btn btn-small" style="font-family:monospace;font-weight:700;border:1px solid #22c55e;background:#14532d;color:#f8fafc;cursor:default;" title="Persistent ISTA-style terminal voltage & bus health monitor">KL30 12.6V · KL15 ON · Flash-Safe</span>
+    <select id="ista-kl-preset" class="app-mode" aria-label="Simulate KL30/KL15 terminal voltage" title="Simulate KL30/KL15 voltage state">
+      <option value="sim_ign" selected>KL30 Sim: 12.6V (IGN ON)</option>
+      <option value="sim_run">KL30 Sim: 14.1V (Running)</option>
+      <option value="sim_warn">KL30 Sim: 12.1V (Caution)</option>
+      <option value="sim_low">KL30 Sim: 11.4V (Low Batt)</option>
+      <option value="sim_off">KL30 Sim: KL15 OFF</option>
+    </select>
+    <button id="ista-kl-refresh" class="btn btn-small shell-tool" type="button" title="Refresh live KL30 battery voltage">↻ V</button>
     <span class="shell-spacer"></span>
     <button id="shell-density" class="btn btn-small shell-tool" type="button" aria-pressed="false"
       title="Switch comfortable / compact density (Ctrl+Shift+D)">◧ Comfortable</button>
@@ -84,6 +93,7 @@
     <button class="tab active" data-view="vehicle" data-mode="basic" data-i18n="tab_vehicle">Vehicle Test</button>
     <button class="tab" data-view="diagnostics" data-mode="advanced" data-i18n="tab_diagnostics">Diagnostics</button>
     <button class="tab" data-view="service" data-mode="advanced" data-i18n="tab_service">Service Functions</button>
+    <button class="tab" data-view="ista" data-mode="basic">ISTA+ Workshop</button>
     <button class="tab" data-view="live" data-mode="basic" data-i18n="tab_live">Live Data</button>
     <button class="tab" data-view="logging" data-mode="advanced" data-i18n="tab_logging">Logging</button>
     <button class="tab" data-view="explorer" data-mode="developer" data-i18n="tab_explorer">Parameter Explorer</button>
@@ -457,6 +467,81 @@
           </div>
           <textarea id="pro-a2l-text" rows="4" style="width:100%;font-family:monospace;font-size:12px" placeholder="Paste ASAP2 .a2l / DAMOS snippet (/begin CHARACTERISTIC, AXIS_PTS, COMPU_METHOD)…"></textarea>
           <div id="pro-a2l-output" class="maps-fingerprint-details" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-ista" class="view" style="height:auto;min-height:100%;">
+      <div class="panel">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+          <div>
+            <h2>ISTA+ Workshop Suite (E85 Z4 / M54B25 / ZF 5HP19) <button class="btn btn-small" type="button" data-help-topic="ista_workshop" title="Help: ISTA+ Workshop Suite">?</button></h2>
+            <p class="muted">Interactive ECU bus topology tree, offline BMW torque/fluid/fuse/pinout/ABL reference, and E85 .TRC/.MAN coding studio.</p>
+          </div>
+        </div>
+
+        <!-- Card 1: Interactive E85 Bus Topology Tree -->
+        <div class="card" style="padding:14px;border:1px solid var(--border,#334155);border-radius:8px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div>
+              <h3 style="margin:0;">1. Interactive E85 Bus Topology Tree &amp; Fault-Clear Diff</h3>
+              <span class="muted">Click any module on K-Line Powertrain or K-Bus Body to inspect faults or jump to Service Functions.</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="ista-topo-load-demo" class="btn btn-small" type="button">Reset Z4 Demo</button>
+              <button id="ista-topo-save-pre" class="btn btn-small" type="button">Save Pre-Clear Snapshot</button>
+              <button id="ista-topo-clear-sim" class="btn btn-primary btn-small" type="button">Simulate Clear All DTCs</button>
+            </div>
+          </div>
+          <div id="ista-topo-svg"></div>
+          <div id="ista-topo-inspector" style="margin-top:10px;padding:10px;border:1px solid var(--border,#334155);border-radius:6px;"></div>
+          <div id="ista-topo-diff"></div>
+        </div>
+
+        <!-- Card 2: Offline E85 Z4 / M54 / ZF 5HP19 Workshop Reference -->
+        <div class="card" style="padding:14px;border:1px solid var(--border,#334155);border-radius:8px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <div>
+              <h3 style="margin:0;">2. Offline E85 Z4 / M54 / ZF 5HP19 Workshop Reference (AZD / SBT / PIB / ABL)</h3>
+              <span class="muted">Instant local specs without booting Windows ISTA+.</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <select id="ista-ref-cat" aria-label="Reference category">
+                <option value="torques" selected>Torque Specs (AZD)</option>
+                <option value="fluids">Fluids &amp; Capacities (SBT)</option>
+                <option value="fuses">Fuses &amp; Relays</option>
+                <option value="pinouts">Connector Pinouts (PIB)</option>
+                <option value="testplans">ABL Guided Test Plans</option>
+              </select>
+              <input id="ista-ref-search" type="search" placeholder="Filter specs (e.g. VANOS, 5HP19, F20)..." size="28" />
+            </div>
+          </div>
+          <div id="ista-ref-out" style="overflow-x:auto;"></div>
+        </div>
+
+        <!-- Card 3: E85 Body-Module Coding Studio (.TRC / .MAN & VO/FA Decoder) -->
+        <div class="card" style="padding:14px;border:1px solid var(--border,#334155);border-radius:8px;margin-bottom:14px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <div>
+              <h3 style="margin:0;">3. E85 Body-Module Coding Studio (.TRC / .MAN) &amp; VO/FA Decoder</h3>
+              <span class="muted">Offline NCS Expert FSW_PSW.TRC editor with stock diff, .MAN export, and E85 Vehicle Order decoder (live writes remain hardware-gated).</span>
+            </div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button id="ista-trc-demo" class="btn btn-small" type="button">Load E85 Demo .TRC</button>
+              <label class="btn btn-small">Import .TRC <input id="ista-trc-file" type="file" accept=".trc,.TRC,.txt" hidden /></label>
+              <button id="ista-trc-export" class="btn btn-primary btn-small" type="button">Export FSW_PSW.MAN</button>
+            </div>
+          </div>
+          <p id="ista-trc-diff" class="muted" style="margin:4px 0 8px;"></p>
+          <div id="ista-trc-table" style="overflow-x:auto;margin-bottom:12px;"></div>
+          <div style="border-top:1px solid var(--border,#334155);padding-top:10px;">
+            <label for="ista-vo-input"><strong>BMW Vehicle Order (VO / FA) Decoder:</strong></label>
+            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;">
+              <input id="ista-vo-input" type="text" style="flex:1;min-width:260px;font-family:monospace;" />
+              <button id="ista-vo-decode" class="btn btn-small" type="button">Decode VO / FA</button>
+            </div>
+            <div id="ista-vo-out"></div>
+          </div>
         </div>
       </div>
     </section>
@@ -1649,6 +1734,8 @@
   <script src="js/dme_clone_ui.js"></script>
   <script src="js/pro_tuning_core.js"></script>
   <script src="js/pro_tuning_ui.js"></script>
+  <script src="js/ista_parity_core.js"></script>
+  <script src="js/ista_parity_ui.js"></script>
   <script src="js/help_ui.js"></script>
   <script src="js/maps_ui.js"></script>
   <script src="js/log_analyzer.js"></script>

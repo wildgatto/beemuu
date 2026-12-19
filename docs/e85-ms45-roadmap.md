@@ -87,6 +87,7 @@ Competitive gaps identified against top-tier commercial/pro BMW suites:
 
 ---
 
+- [x] **ISTA+ Parity Update (`ISTA+ Workshop` Sidebar Tab + Persistent `KL30/KL15` Top Bar)** `[offline-ready]` — Interactive 13-ECU E85 bus topology SVG tree with pre/post DTC-clear diff, offline E85/M54/ZF 5HP19 workshop reference (`AZD` torques, `SBT` fluids, fuses, `PIB` pinouts, `ABL` guided test plans), E85 `.TRC`/`.MAN` body-module coding studio + BMW VO/FA decoder, and always-visible top-bar `KL30`/`KL15` voltage pill.
 ## Safe Testing & Zero-Brick Strategy
 
 1. **Offline Testing (Zero Hardware):** Use built-in `Simulator` mode, `Calibration Maps -> Load MS45 Demo`, `Logging -> Load Z4 WOT Demo`, `cargo test`, and `npm run test:js`.

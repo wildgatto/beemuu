@@ -7,7 +7,7 @@ const shell = require("./shell_nav.js");
 test("nav groups follow the declared order and carry their views", () => {
   const groups = shell.navGroups();
   assert.deepEqual(groups.map(group => group.id), ["diagnose", "data", "vehicle", "extend"]);
-  assert.deepEqual(groups[0].views.map(view => view.view), ["vehicle", "diagnostics", "service"]);
+  assert.deepEqual(groups[0].views.map(view => view.view), ["vehicle", "diagnostics", "service", "ista"]);
   assert.deepEqual(groups[3].views.map(view => view.view), ["plugins"]);
   for (const group of groups) {
     assert.ok(group.label && group.hint, `${group.id} has a label and hint`);

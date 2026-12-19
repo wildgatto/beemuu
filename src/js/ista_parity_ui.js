@@ -1,0 +1,417 @@
+"use strict";
+
+/*
+ * ISTA+ Parity UI wiring (100% CSP-safe — zero eval, new Function, or inline handlers).
+ * Connects IstaParityCore to:
+ *   - Persistent top-bar KL30 / KL15 terminal voltage & bus health pill
+ *   - #view-ista (ISTA+ Workshop sidebar tab):
+ *       1. Interactive E85 Bus Topology Tree & Pre/Post Fault-Clear Diff
+ *       2. Offline E85 Z4 / M54 / ZF 5HP19 Workshop Reference (AZD/SBT/Fuses/PIB/ABL)
+ *       3. E85 Body-Module Coding Studio (.TRC/.MAN editor & BMW VO/FA decoder)
+ */
+
+(function () {
+  function getCore() {
+    return typeof window !== "undefined" ? window.IstaParityCore : null;
+  }
+
+  function $(id) {
+    return document.getElementById(id);
+  }
+
+  function invokeTauri(cmd, args) {
+    if (window.__TAURI__ && window.__TAURI__.core && typeof window.__TAURI__.core.invoke === "function") {
+      return window.__TAURI__.core.invoke(cmd, args || {});
+    }
+    return Promise.reject(new Error("Tauri IPC unavailable in offline preview"));
+  }
+
+  function switchToView(viewName) {
+    const btn = document.querySelector(`.tab[data-view="${viewName}"]`);
+    if (btn) btn.click();
+  }
+
+  // =========================================================================
+  // 1. Top-Bar KL30 / KL15 Voltage & Bus Health Pill
+  // =========================================================================
+  function initTerminalPill(core) {
+    const pill = $("ista-kl-pill");
+    const presetSel = $("ista-kl-preset");
+    const refreshBtn = $("ista-kl-refresh");
+    if (!pill) return;
+
+    const presets = {
+      sim_ign: { kl30: 12.6, kl15: true, bus: "Sim K-Line" },
+      sim_run: { kl30: 14.1, kl15: true, bus: "Sim Running" },
+      sim_warn: { kl30: 12.1, kl15: true, bus: "Sim Caution" },
+      sim_low: { kl30: 11.4, kl15: true, bus: "Sim Low Batt" },
+      sim_off: { kl30: 12.5, kl15: false, bus: "KL15 OFF" },
+    };
+
+    function renderPill(kl30, kl15, bus) {
+      const st = core.evaluateTerminalStatus(kl30, kl15, bus);
+      const bgMap = {
+        ok: "#14532d",
+        warn: "#713f12",
+        crit: "#7f1d1d",
+        unknown: "#334155",
+      };
+      const borderMap = {
+        ok: "#22c55e",
+        warn: "#f59e0b",
+        crit: "#ef4444",
+        unknown: "#94a3b8",
+      };
+      pill.style.background = bgMap[st.severity] || bgMap.unknown;
+      pill.style.borderColor = borderMap[st.severity] || borderMap.unknown;
+      pill.style.color = "#f8fafc";
+      const vStr = st.kl30Volts != null ? `${st.kl30Volts.toFixed(1)}V` : "--.-V";
+      const kl15Str = st.kl15On ? "KL15 ON" : "KL15 OFF";
+      pill.textContent = `KL30 ${vStr} · ${kl15Str} · ${st.badgeText}`;
+      pill.title = `${st.busLabel} — ${st.advice}`;
+    }
+
+    renderPill(12.6, true, "Sim K-Line");
+
+    if (presetSel) {
+      presetSel.addEventListener("change", () => {
+        const p = presets[presetSel.value] || presets.sim_ign;
+        renderPill(p.kl30, p.kl15, p.bus);
+      });
+    }
+
+    if (refreshBtn) {
+      refreshBtn.addEventListener("click", () => {
+        invokeTauri("pre_flash_safety_check", { min_voltage: 12.5 })
+          .then(res => {
+            const v = res && typeof res.battery_voltage === "number" ? res.battery_voltage : 12.6;
+            renderPill(v, true, "Live K+DCAN");
+          })
+          .catch(() => {
+            const key = presetSel ? presetSel.value : "sim_ign";
+            const p = presets[key] || presets.sim_ign;
+            renderPill(p.kl30, p.kl15, p.bus);
+          });
+      });
+    }
+  }
+
+  // =========================================================================
+  // 2. Interactive E85 Bus Topology Tree & Fault-Clear Diff
+  // =========================================================================
+  function initTopologyPanel(core) {
+    const svgHost = $("ista-topo-svg");
+    const inspector = $("ista-topo-inspector");
+    const diffHost = $("ista-topo-diff");
+    const btnLoad = $("ista-topo-load-demo");
+    const btnSnap = $("ista-topo-save-pre");
+    const btnClear = $("ista-topo-clear-sim");
+    if (!svgHost || !inspector) return;
+
+    let currentState = core.buildDemoE85TopologyState();
+    let preClearSnapshot = null;
+    let selectedId = "DME";
+
+    function renderInspector() {
+      const node = (currentState.nodes || []).find(n => n.id === selectedId);
+      if (!node) {
+        inspector.innerHTML = `<p class="muted">Click any ECU box in the topology tree to inspect faults and jump to actions.</p>`;
+        return;
+      }
+      const dtcHtml = (node.dtcs && node.dtcs.length)
+        ? `<ul style="margin:6px 0;padding-left:18px;">${node.dtcs.map(d =>
+            `<li><code>${core.escapeHtml(d.code)}</code> [${core.escapeHtml(d.severity)}] — ${core.escapeHtml(d.text)}</li>`
+          ).join("")}</ul>`
+        : `<p class="muted" style="margin:6px 0;">No fault codes stored in ${core.escapeHtml(node.id)}.</p>`;
+
+      inspector.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+          <div>
+            <strong>${core.escapeHtml(node.id)} (${core.escapeHtml(node.addr)}) — ${core.escapeHtml(node.name)}</strong>
+            <div class="muted">${core.escapeHtml(node.bus)} · ${core.escapeHtml(node.desc)}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" class="btn btn-small" id="ista-jump-service">Open Service Functions</button>
+            <button type="button" class="btn btn-small" id="ista-jump-diag">Open Diagnostics</button>
+          </div>
+        </div>
+        ${dtcHtml}
+      `;
+      const svcBtn = $("ista-jump-service");
+      const diagBtn = $("ista-jump-diag");
+      if (svcBtn) svcBtn.addEventListener("click", () => switchToView("service"));
+      if (diagBtn) diagBtn.addEventListener("click", () => switchToView("diagnostics"));
+    }
+
+    function renderTree() {
+      svgHost.innerHTML = core.renderTopologyTreeSvg(currentState, selectedId);
+      renderInspector();
+    }
+
+    svgHost.addEventListener("click", (ev) => {
+      const g = ev.target && ev.target.closest ? ev.target.closest(".ista-topo-node") : null;
+      if (!g) return;
+      const ecuId = g.getAttribute("data-ecu-id");
+      if (ecuId) {
+        selectedId = ecuId;
+        renderTree();
+      }
+    });
+
+    if (btnLoad) {
+      btnLoad.addEventListener("click", () => {
+        currentState = core.buildDemoE85TopologyState();
+        preClearSnapshot = null;
+        selectedId = "DME";
+        if (diffHost) diffHost.innerHTML = "";
+        renderTree();
+      });
+    }
+
+    if (btnSnap) {
+      btnSnap.addEventListener("click", () => {
+        preClearSnapshot = JSON.parse(JSON.stringify(currentState));
+        if (diffHost) {
+          diffHost.innerHTML = `<p class="muted">Pre-clear topology snapshot saved (${preClearSnapshot.nodes.length} ECUs). Now run Clear All DTCs to see the before/after diff.</p>`;
+        }
+      });
+    }
+
+    if (btnClear) {
+      btnClear.addEventListener("click", () => {
+        if (!preClearSnapshot) {
+          preClearSnapshot = JSON.parse(JSON.stringify(currentState));
+        }
+        currentState = core.simulateClearAllDtcs(currentState);
+        const diff = core.diffTopologySnapshots(preClearSnapshot, currentState);
+        renderTree();
+        if (diffHost) {
+          const rowsHtml = diff.rows.map(r => `
+            <tr>
+              <td><code>${core.escapeHtml(r.id)} (${core.escapeHtml(r.addr)})</code></td>
+              <td>${core.escapeHtml(r.beforeStatus)} &rarr; ${core.escapeHtml(r.afterStatus)}</td>
+              <td>${r.cleared.map(d => `<code>${core.escapeHtml(d.code)}</code>`).join(", ") || "—"}</td>
+              <td>${r.persisted.map(d => `<code>${core.escapeHtml(d.code)}</code>`).join(", ") || "None"}</td>
+            </tr>
+          `).join("");
+          diffHost.innerHTML = `
+            <div style="margin-top:8px;">
+              <strong>Pre/Post Fault-Clear Diff:</strong> ${diff.clearedCount} intermittent fault(s) cleared, ${diff.remainingCount} hard/active fault(s) remained.
+              <table class="data-table" style="width:100%;margin-top:6px;border-collapse:collapse;">
+                <thead><tr><th>ECU</th><th>Status Change</th><th>Cleared DTCs</th><th>Persistent DTCs</th></tr></thead>
+                <tbody>${rowsHtml || '<tr><td colspan="4" class="muted">No status changes.</td></tr>'}</tbody>
+              </table>
+            </div>
+          `;
+        }
+      });
+    }
+
+    renderTree();
+  }
+
+  // =========================================================================
+  // 3. Offline E85 Z4 / M54 / ZF 5HP19 Workshop Reference
+  // =========================================================================
+  function initWorkshopRefPanel(core) {
+    const catSel = $("ista-ref-cat");
+    const searchInput = $("ista-ref-search");
+    const out = $("ista-ref-out");
+    if (!catSel || !out) return;
+
+    function renderRef() {
+      const cat = catSel.value || "torques";
+      const q = searchInput ? searchInput.value : "";
+      const items = core.searchWorkshopReference(cat, q);
+
+      if (!items.length) {
+        out.innerHTML = `<p class="muted">No matching workshop entries for "${core.escapeHtml(q)}".</p>`;
+        return;
+      }
+
+      if (cat === "testplans") {
+        out.innerHTML = items.map(tp => `
+          <div style="padding:10px;border:1px solid var(--border,#334155);border-radius:6px;margin-bottom:8px;">
+            <strong>${core.escapeHtml(tp.title)}</strong>
+            <div class="muted" style="margin:2px 0 6px;">Trigger: ${core.escapeHtml(tp.trigger)}</div>
+            <ol style="margin:0;padding-left:20px;">
+              ${tp.steps.map(s => `<li style="margin-bottom:3px;">${core.escapeHtml(s.replace(/^\d+\.\s*/, ""))}</li>`).join("")}
+            </ol>
+          </div>
+        `).join("");
+        return;
+      }
+
+      let headers = [];
+      let rowFn = () => "";
+      if (cat === "torques") {
+        headers = ["Component", "Torque Spec", "System", "Workshop Note"];
+        rowFn = i => `<td>${core.escapeHtml(i.component)}</td><td><strong>${core.escapeHtml(i.spec)}</strong></td><td>${core.escapeHtml(i.system)}</td><td>${core.escapeHtml(i.note)}</td>`;
+      } else if (cat === "fluids") {
+        headers = ["System", "Approved Spec", "Capacity", "Service Note"];
+        rowFn = i => `<td><strong>${core.escapeHtml(i.system)}</strong></td><td>${core.escapeHtml(i.spec)}</td><td>${core.escapeHtml(i.capacity)}</td><td>${core.escapeHtml(i.note)}</td>`;
+      } else if (cat === "fuses") {
+        headers = ["Location", "Rating", "Circuit", "Diagnostic Note"];
+        rowFn = i => `<td><code>${core.escapeHtml(i.location)}</code></td><td><strong>${core.escapeHtml(i.rating)}</strong></td><td>${core.escapeHtml(i.circuit)}</td><td>${core.escapeHtml(i.note)}</td>`;
+      } else if (cat === "pinouts") {
+        headers = ["Connector", "Pin Assignments", "Notes"];
+        rowFn = i => `<td><strong>${core.escapeHtml(i.connector)}</strong></td><td>${core.escapeHtml(i.pins)}</td><td>${core.escapeHtml(i.note)}</td>`;
+      }
+
+      out.innerHTML = `
+        <table class="data-table" style="width:100%;border-collapse:collapse;">
+          <thead><tr>${headers.map(h => `<th style="text-align:left;padding:6px;">${h}</th>`).join("")}</tr></thead>
+          <tbody>${items.map(i => `<tr style="border-top:1px solid var(--border,#334155);">${rowFn(i)}</tr>`).join("")}</tbody>
+        </table>
+      `;
+    }
+
+    catSel.addEventListener("change", renderRef);
+    if (searchInput) searchInput.addEventListener("input", renderRef);
+    renderRef();
+  }
+
+  // =========================================================================
+  // 4. E85 Body-Module Coding Studio (.TRC/.MAN & VO/FA Decoder)
+  // =========================================================================
+  function initCodingStudio(core) {
+    const trcTable = $("ista-trc-table");
+    const trcDiff = $("ista-trc-diff");
+    const trcFile = $("ista-trc-file");
+    const btnDemoTrc = $("ista-trc-demo");
+    const btnExportMan = $("ista-trc-export");
+    const voInput = $("ista-vo-input");
+    const btnDecodeVo = $("ista-vo-decode");
+    const voOut = $("ista-vo-out");
+    if (!trcTable) return;
+
+    let stockEntries = core.parseTrcText(core.DEMO_E85_TRC);
+    let editedEntries = stockEntries.map(e => Object.assign({}, e));
+
+    const presetByKey = new Map(core.E85_CODING_PRESETS.map(p => [p.key, p]));
+
+    function renderCoding() {
+      const rows = editedEntries.map((entry, idx) => {
+        const preset = presetByKey.get(entry.key);
+        const stockVal = (stockEntries.find(s => s.key === entry.key) || {}).value || "";
+        const changed = stockVal !== entry.value;
+        const options = preset ? Array.from(new Set(preset.values.concat([entry.value]))) : [entry.value, entry.value === "aktiv" ? "nicht_aktiv" : "aktiv"];
+        return `
+          <tr style="border-top:1px solid var(--border,#334155);${changed ? "background:rgba(56,189,248,0.12);" : ""}">
+            <td><code>${core.escapeHtml(preset ? preset.module : "ECU")}</code></td>
+            <td><strong>${core.escapeHtml(preset ? preset.label : entry.key)}</strong><div class="muted"><code>${core.escapeHtml(entry.key)}</code>${preset ? " — " + core.escapeHtml(preset.desc) : ""}</div></td>
+            <td>
+              <select class="ista-trc-select" data-entry-idx="${idx}">
+                ${options.map(v => `<option value="${core.escapeHtml(v)}"${v === entry.value ? " selected" : ""}>${core.escapeHtml(v)}</option>`).join("")}
+              </select>
+            </td>
+            <td>${changed ? `<code>${core.escapeHtml(stockVal)}</code> &rarr; <strong><code>${core.escapeHtml(entry.value)}</code></strong>` : `<span class="muted">Stock</span>`}</td>
+          </tr>
+        `;
+      }).join("");
+
+      trcTable.innerHTML = `
+        <table class="data-table" style="width:100%;border-collapse:collapse;">
+          <thead><tr><th>Module</th><th>Coding Parameter</th><th>Value</th><th>Diff vs Stock</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+
+      const diffs = core.diffTrcEntries(stockEntries, editedEntries);
+      if (trcDiff) {
+        trcDiff.textContent = diffs.length
+          ? `${diffs.length} parameter(s) modified — ready to export FSW_PSW.MAN (stock backup preserved).`
+          : "No changes vs. loaded stock FSW_PSW.TRC.";
+      }
+    }
+
+    trcTable.addEventListener("change", (ev) => {
+      const sel = ev.target;
+      if (!sel || !sel.classList || !sel.classList.contains("ista-trc-select")) return;
+      const idx = Number(sel.getAttribute("data-entry-idx"));
+      if (Number.isInteger(idx) && editedEntries[idx]) {
+        editedEntries[idx].value = sel.value;
+        renderCoding();
+      }
+    });
+
+    if (btnDemoTrc) {
+      btnDemoTrc.addEventListener("click", () => {
+        stockEntries = core.parseTrcText(core.DEMO_E85_TRC);
+        editedEntries = stockEntries.map(e => Object.assign({}, e));
+        renderCoding();
+      });
+    }
+
+    if (trcFile) {
+      trcFile.addEventListener("change", () => {
+        const f = trcFile.files && trcFile.files[0];
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          const parsed = core.parseTrcText(String(reader.result || ""));
+          if (parsed.length) {
+            stockEntries = parsed;
+            editedEntries = parsed.map(e => Object.assign({}, e));
+            renderCoding();
+          }
+        };
+        reader.readAsText(f);
+      });
+    }
+
+    if (btnExportMan) {
+      btnExportMan.addEventListener("click", () => {
+        const text = core.serializeTrcEntries(editedEntries);
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "FSW_PSW.MAN";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      });
+    }
+
+    function renderVo() {
+      if (!voInput || !voOut) return;
+      const decoded = core.decodeVehicleOrder(voInput.value);
+      voOut.innerHTML = `
+        <div style="margin-top:8px;">
+          <strong>${core.escapeHtml(decoded.chassis)}</strong> · ${core.escapeHtml(decoded.typeDesc || decoded.typeCode)}
+          ${decoded.buildDate ? ` · Build: <code>${core.escapeHtml(decoded.buildDate)}</code>` : ""}
+          ${decoded.paint ? ` · Paint: <code>${core.escapeHtml(decoded.paint)}</code>` : ""}
+          ${decoded.upholstery ? ` · Trim: <code>${core.escapeHtml(decoded.upholstery)}</code>` : ""}
+          <ul style="margin:6px 0;padding-left:18px;columns:2;">
+            ${decoded.options.map(o => `<li><code>${core.escapeHtml(o.code)}</code> — ${core.escapeHtml(o.desc)}</li>`).join("")}
+          </ul>
+        </div>
+      `;
+    }
+
+    if (voInput) {
+      voInput.value = core.DEMO_E85_VO;
+      renderVo();
+    }
+    if (btnDecodeVo) btnDecodeVo.addEventListener("click", renderVo);
+
+    renderCoding();
+  }
+
+  function boot() {
+    const core = getCore();
+    if (!core) return;
+    initTerminalPill(core);
+    initTopologyPanel(core);
+    initWorkshopRefPanel(core);
+    initCodingStudio(core);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", boot);
+  } else {
+    boot();
+  }
+})();

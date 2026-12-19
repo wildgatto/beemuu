@@ -225,6 +225,35 @@
       ],
     },
     {
+      id: "ista_workshop",
+      title: "ISTA+ Workshop Suite (Topology, Offline Reference, Coding & KL30/KL15)",
+      tags: ["ista", "topology", "tree", "torque", "fluid", "fuse", "pinout", "abl", "trc", "man", "ncs", "coding", "vo", "fa", "kl30", "kl15"],
+      summary: "Dealer-style E85 Z4 bus topology tree, offline M54/5HP19 workshop specs, .TRC/.MAN coding studio, and persistent KL30/KL15 voltage bar.",
+      sections: [
+        {
+          heading: "Top-Bar KL30 / KL15 Voltage Monitor",
+          bullets: [
+            "Always-visible battery voltage (KL30) and ignition (KL15) status pill in the command bar.",
+            "Green (>= 12.5 V) = flash-safe; Amber (11.8–12.4 V) = read-only safe, connect charger before coding/flashing; Red (< 11.8 V) = writes blocked.",
+          ],
+        },
+        {
+          heading: "E85 Bus Topology Tree & Fault-Clear Diff",
+          bullets: [
+            "Displays all 13 E85 Z4 ECUs split by K-Line Powertrain (Pins 7/8) and K-Bus Body Gateway (KOMBI/GM5).",
+            "Save a pre-clear snapshot before clearing DTCs to immediately see which intermittent faults cleared vs. which hard faults persisted.",
+          ],
+        },
+        {
+          heading: "Offline Workshop Reference & .TRC/.MAN Coding Studio",
+          bullets: [
+            "Searchable E85/M54/ZF 5HP19 torque specs (AZD), fluid capacities (SBT), fuses, connector pinouts (PIB), and ABL guided test plans.",
+            "Load NCS Expert FSW_PSW.TRC files, toggle human-readable E85 options with live Stock diff, export FSW_PSW.MAN, and decode BMW VO/FA strings.",
+          ],
+        },
+      ],
+    },
+    {
       id: "pro_tuning",
       title: "Pro Tuning Suite (Table Editor, Hit-Tracing, Gauges, Revisions, TCU & A2L)",
       tags: ["pro", "winols", "tunerpro", "mhd", "xhp", "interpolate", "smooth", "undo", "hit", "trace", "gauge", "a2l", "damos", "tcu", "shift", "revision"],
